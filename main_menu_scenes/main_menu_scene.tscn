@@ -1,0 +1,52 @@
+[gd_scene load_steps=10 format=3 uid="uid://ctuialf2emjsa"]
+
+[ext_resource type="Script" uid="uid://b1os0hu7og58x" path="res://main_menu_scenes/main_menu.gd" id="1_yuufg"]
+[ext_resource type="Texture2D" uid="uid://cn80gvaagxygb" path="res://buttons_textures/new_world_main.png" id="2_wdutl"]
+[ext_resource type="Texture2D" uid="uid://bfi1ebn3yeie" path="res://buttons_textures/new_world_pressed.png" id="3_um6e0"]
+[ext_resource type="Texture2D" uid="uid://dibsfxsdoebh6" path="res://buttons_textures/load_game_main.png" id="4_v2sji"]
+[ext_resource type="Texture2D" uid="uid://b1wrp4xjx270s" path="res://buttons_textures/load_game_pressed.png" id="5_43uqh"]
+[ext_resource type="Texture2D" uid="uid://d3ly13xv278x8" path="res://buttons_textures/settings_main.png" id="6_d66ms"]
+[ext_resource type="Texture2D" uid="uid://w7roiu562v7c" path="res://buttons_textures/settings_pressed.png" id="7_xa30g"]
+[ext_resource type="Texture2D" uid="uid://brcyo0gxy5agb" path="res://buttons_textures/exit_main.png" id="8_p8hq0"]
+[ext_resource type="Texture2D" uid="uid://dl5kbsdrjtjdt" path="res://buttons_textures/exit_pressed.png" id="9_rcxta"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_yuufg")
+
+[node name="new_world_button" type="TextureButton" parent="."]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 250.0
+offset_right = 750.0
+offset_bottom = 290.0
+texture_normal = ExtResource("2_wdutl")
+texture_pressed = ExtResource("3_um6e0")
+
+[node name="load_button" type="TextureButton" parent="."]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 300.0
+offset_right = 750.0
+offset_bottom = 340.0
+texture_normal = ExtResource("4_v2sji")
+texture_pressed = ExtResource("5_43uqh")
+
+[node name="settings_button" type="TextureButton" parent="."]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 600.0
+offset_right = 325.0
+offset_bottom = 640.0
+texture_normal = ExtResource("6_d66ms")
+texture_pressed = ExtResource("7_xa30g")
+
+[node name="exit_button" type="TextureButton" parent="."]
+layout_mode = 0
+offset_left = 820.0
+offset_top = 600.0
+offset_right = 1120.0
+offset_bottom = 640.0
+texture_normal = ExtResource("8_p8hq0")
+texture_pressed = ExtResource("9_rcxta")

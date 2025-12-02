@@ -1,0 +1,101 @@
+[gd_scene load_steps=16 format=3 uid="uid://blwcnvyruiq66"]
+
+[ext_resource type="Script" uid="uid://8dyfkgurbcf0" path="res://root_node.gd" id="1_qyxd3"]
+[ext_resource type="Script" uid="uid://ded1cu0mqqhm5" path="res://game_settings.gd" id="3_3y6ub"]
+[ext_resource type="Script" uid="uid://c7v3mj8algbc6" path="res://scene_manager.gd" id="3_y2gys"]
+[ext_resource type="Script" uid="uid://cwoc71g4cafem" path="res://ui_manager.gd" id="4_7aief"]
+[ext_resource type="PackedScene" uid="uid://ctuialf2emjsa" path="res://main_menu_scenes/main_menu_scene.tscn" id="4_au70p"]
+[ext_resource type="PackedScene" uid="uid://ci8cyxly3lv7m" path="res://game_world_scene.tscn" id="6_3jtgt"]
+[ext_resource type="PackedScene" uid="uid://cubtbw81avwow" path="res://pause_menu.tscn" id="6_au70p"]
+[ext_resource type="Script" uid="uid://n5xq53tifuti" path="res://world_manager.gd" id="6_rgetd"]
+[ext_resource type="PackedScene" uid="uid://dopdv8cjut7rn" path="res://main_menu_scenes/world_settings_scene.tscn" id="7_7w2nb"]
+[ext_resource type="PackedScene" uid="uid://bhkfki6eabg1l" path="res://main_menu_scenes/settings_menu_scene.tscn" id="7_oqkll"]
+[ext_resource type="Script" uid="uid://c834edlg8kmyi" path="res://Archived/world_render.gd" id="7_rgetd"]
+[ext_resource type="Script" uid="uid://dccs0bru6tunt" path="res://hud.gd" id="9_ty23t"]
+[ext_resource type="PackedScene" uid="uid://cx7m0lbasyxje" path="res://inventory_ui_scene.tscn" id="10_tfjjp"]
+[ext_resource type="Script" uid="uid://3xulxeqjr7am" path="res://Debug/debug.gd" id="11_3jtgt"]
+[ext_resource type="PackedScene" uid="uid://f84bb2bsnb3v" path="res://quick_access_scene.tscn" id="12_tfjjp"]
+
+[node name="root_node" type="Node"]
+script = ExtResource("1_qyxd3")
+
+[node name="SceneManager" type="Node" parent="."]
+script = ExtResource("3_y2gys")
+main_menu_scene = ExtResource("4_au70p")
+game_world_scene = ExtResource("6_3jtgt")
+world_settings_scene = ExtResource("7_7w2nb")
+pause_menu_scene = ExtResource("6_au70p")
+settings_menu_scene = ExtResource("7_oqkll")
+
+[node name="SettingsManager" type="Node" parent="."]
+script = ExtResource("3_3y6ub")
+
+[node name="UIManager" type="Node" parent="."]
+script = ExtResource("4_7aief")
+
+[node name="UI_layer" type="CanvasLayer" parent="UIManager"]
+
+[node name="Debug" type="CanvasLayer" parent="UIManager/UI_layer"]
+script = ExtResource("11_3jtgt")
+
+[node name="Control" type="Control" parent="UIManager/UI_layer/Debug"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -1112.0
+offset_bottom = -608.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="UIManager/UI_layer/Debug/Control"]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Label1" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label2" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label3" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label4" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+layout_mode = 2
+
+[node name="Label5" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+layout_mode = 2
+
+[node name="HUD" type="CanvasLayer" parent="UIManager/UI_layer"]
+script = ExtResource("9_ty23t")
+inventory_ui_scene = ExtResource("10_tfjjp")
+quick_access_ui_scene = ExtResource("12_tfjjp")
+
+[node name="HealthLabel" type="Label" parent="UIManager/UI_layer/HUD"]
+offset_left = 10.0
+offset_top = 7.0
+offset_right = 182.0
+offset_bottom = 34.0
+
+[node name="HealthBar" type="ProgressBar" parent="UIManager/UI_layer/HUD"]
+offset_left = 5.0
+offset_top = 5.0
+offset_right = 176.0
+offset_bottom = 32.0
+show_percentage = false
+
+[node name="QuickMenu" type="Control" parent="UIManager/UI_layer/HUD"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 307.0
+offset_top = 585.0
+offset_right = 850.0
+offset_bottom = 639.0
+
+[node name="WorldManager" type="Node" parent="."]
+script = ExtResource("6_rgetd")
+
+[node name="WorldRender" type="Node" parent="."]
+script = ExtResource("7_rgetd")

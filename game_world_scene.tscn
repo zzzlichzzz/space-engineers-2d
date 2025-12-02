@@ -1,0 +1,26 @@
+[gd_scene load_steps=6 format=3 uid="uid://ci8cyxly3lv7m"]
+
+[ext_resource type="Script" uid="uid://cgcejka35cm8b" path="res://game_world_scene.gd" id="1_0culw"]
+[ext_resource type="PackedScene" uid="uid://predpq5ieek2" path="res://player.tscn" id="2_ebwb1"]
+[ext_resource type="Script" uid="uid://c4jk8bkagi10p" path="res://camera_2d.gd" id="4_d2vyx"]
+[ext_resource type="Script" uid="uid://wy8b6tqvp3if" path="res://chunk_manager.gd" id="5_nm52x"]
+[ext_resource type="PackedScene" uid="uid://bonuo17mg5ne" path="res://mob_scene.tscn" id="5_p1fvv"]
+
+[node name="game_world_scene" type="Node2D"]
+script = ExtResource("1_0culw")
+player_scene = ExtResource("2_ebwb1")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(559, 328)
+process_callback = 0
+script = ExtResource("4_d2vyx")
+
+[node name="ChunkManager" type="Node" parent="."]
+script = ExtResource("5_nm52x")
+mob_scene = ExtResource("5_p1fvv")
+
+[node name="WorldGenerator" type="Node" parent="."]
+
+[node name="PlanetGenerator" type="Node" parent="."]
+
+[node name="StructureGenerator" type="Node" parent="."]

@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3 uid="uid://dopdv8cjut7rn"]
+
+[ext_resource type="Script" uid="uid://fxibb8eyx748" path="res://main_menu_scenes/world_settings_scene.gd" id="1_d1tsw"]
+[ext_resource type="Texture2D" uid="uid://cfguq8ucktdo5" path="res://buttons_textures/create_world_main.png" id="2_kjfwe"]
+[ext_resource type="Texture2D" uid="uid://cqrdlt8lu82ma" path="res://buttons_textures/create_world_pressed.png" id="3_uwcs3"]
+[ext_resource type="Texture2D" uid="uid://deyboxf7jfe2" path="res://buttons_textures/back_main.png" id="4_xcwjt"]
+[ext_resource type="Texture2D" uid="uid://c8gxcdvq5jhei" path="res://buttons_textures/back_pressed.png" id="5_qxthc"]
+
+[node name="world_settings_scene" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_d1tsw")
+
+[node name="create_world_button" type="TextureButton" parent="."]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 450.0
+offset_right = 750.0
+offset_bottom = 490.0
+texture_normal = ExtResource("2_kjfwe")
+texture_pressed = ExtResource("3_uwcs3")
+
+[node name="back_button" type="TextureButton" parent="."]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 600.0
+offset_right = 325.0
+offset_bottom = 640.0
+texture_normal = ExtResource("4_xcwjt")
+texture_pressed = ExtResource("5_qxthc")
+
+[node name="SeedEdit" type="LineEdit" parent="."]
+layout_mode = 0
+offset_left = 438.0
+offset_top = 264.0
+offset_right = 776.0
+offset_bottom = 295.0

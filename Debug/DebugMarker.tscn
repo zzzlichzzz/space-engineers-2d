@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://dpnvfw7725u2h"]
+
+[ext_resource type="Texture2D" uid="uid://bgtm2hid8g30" path="res://Debug/center_sign.png" id="1_2smj4"]
+
+[node name="DebugMarker" type="Node2D"]
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("1_2smj4")

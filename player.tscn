@@ -1,0 +1,80 @@
+[gd_scene load_steps=15 format=3 uid="uid://predpq5ieek2"]
+
+[ext_resource type="Script" uid="uid://b8tfcysej3rno" path="res://player.gd" id="1_onrkg"]
+[ext_resource type="Texture2D" uid="uid://b41bal2byq20h" path="res://player_textures/NewCanvas1 1 1.png" id="2_2hs0m"]
+[ext_resource type="Script" uid="uid://bgx5a2tq82orx" path="res://player_sprite_2d.gd" id="3_nvl01"]
+[ext_resource type="Texture2D" uid="uid://d1pf6gpix4yku" path="res://player_textures/man_u_r.png" id="4_ivps1"]
+[ext_resource type="Script" uid="uid://206m0i4rrf1s" path="res://compass_node.gd" id="4_sweqy"]
+[ext_resource type="Texture2D" uid="uid://c7j8wmf8tfpj6" path="res://player_textures/man_d_r.png" id="5_urp6f"]
+[ext_resource type="Texture2D" uid="uid://cdm43msjqsydn" path="res://compass2.png" id="6_1jxqw"]
+[ext_resource type="Script" uid="uid://bkiqkerjyqwwb" path="res://inventory.gd" id="6_2hs0m"]
+[ext_resource type="Texture2D" uid="uid://rrclvy8yveuh" path="res://player_textures/man_d_l.png" id="6_bwjto"]
+[ext_resource type="Texture2D" uid="uid://b6d2wb3hujndr" path="res://player_textures/man_u_l.png" id="7_606se"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_2hs0m"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hqtel"]
+radius = 8.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_nvl01"]
+radius = 8.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_n7ghd"]
+
+[node name="player" type="RigidBody2D"]
+mass = 100.0
+gravity_scale = 0.0
+script = ExtResource("1_onrkg")
+
+[node name="ActiveArea" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ActiveArea"]
+scale = Vector2(10000, 10000)
+shape = SubResource("CircleShape2D_2hs0m")
+debug_color = Color(0.662992, 0.316581, 1, 0.42)
+
+[node name="PlayerSprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_2hs0m")
+script = ExtResource("3_nvl01")
+texture_up_right = ExtResource("4_ivps1")
+texture_down_right = ExtResource("5_urp6f")
+texture_down_left = ExtResource("6_bwjto")
+texture_up_left = ExtResource("7_606se")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CapsuleShape2D_hqtel")
+
+[node name="Inventory" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("6_2hs0m")
+
+[node name="Compass_node" type="Node2D" parent="."]
+script = ExtResource("4_sweqy")
+
+[node name="Compass_arrow" type="Sprite2D" parent="Compass_node"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_1jxqw")
+
+[node name="ToolArea" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ToolArea"]
+position = Vector2(20, 0)
+rotation = 1.5707941
+shape = SubResource("CapsuleShape2D_nvl01")
+
+[node name="InteractableArea" type="Area2D" parent="."]
+
+[node name="InteractCollisionShape2D" type="CollisionShape2D" parent="InteractableArea"]
+rotation = 1.5707941
+scale = Vector2(4, 4)
+shape = SubResource("CircleShape2D_n7ghd")
+debug_color = Color(0.61960787, 0.53333336, 0, 0.2)
+
+[node name="ToolSprite" type="Sprite2D" parent="."]
+
+[node name="InteractLabel" type="Label" parent="."]
+offset_right = 40.0
+offset_bottom = 23.0

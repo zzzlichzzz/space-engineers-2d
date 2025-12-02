@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3 uid="uid://7gltlrhpa56o"]
+
+[ext_resource type="Script" uid="uid://bnguvvfpmag6u" path="res://tiled_body_scene.gd" id="1_guxp3"]
+[ext_resource type="Script" uid="uid://cjrjsy3mbjy6p" path="res://asteroid_generator.gd" id="6_nl5dv"]
+
+[node name="RigidBody2D" type="RigidBody2D"]
+gravity_scale = 0.0
+script = ExtResource("1_guxp3")
+
+[node name="AsteroidGenerator" type="Node" parent="."]
+script = ExtResource("6_nl5dv")

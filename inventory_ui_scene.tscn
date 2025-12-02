@@ -1,0 +1,46 @@
+[gd_scene load_steps=3 format=3 uid="uid://cx7m0lbasyxje"]
+
+[ext_resource type="Script" uid="uid://uyewkvenxfex" path="res://inventory_ui.gd" id="1_xcmdg"]
+[ext_resource type="Texture2D" uid="uid://bakhyvo5ps1ft" path="res://ui_textures/Inventory_bg.png" id="2_tqpf0"]
+
+[node name="InventoryUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_xcmdg")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("2_tqpf0")
+
+[node name="TargetBackground" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 448.0
+offset_bottom = 768.0
+texture = ExtResource("2_tqpf0")
+
+[node name="InventoryGrid" type="GridContainer" parent="."]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="TargetGrid" type="GridContainer" parent="."]
+layout_mode = 0
+
+[node name="EquipmentGrid" type="GridContainer" parent="."]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="TargetEquipmentGrid" type="GridContainer" parent="."]
+layout_mode = 0
+
+[node name="DragPreview" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0

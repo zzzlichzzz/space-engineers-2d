@@ -1,0 +1,92 @@
+[gd_scene load_steps=6 format=3 uid="uid://bhkfki6eabg1l"]
+
+[ext_resource type="Script" uid="uid://bfp40odbkf8c0" path="res://main_menu_scenes/settings_menu.gd" id="1_bfykj"]
+[ext_resource type="Texture2D" uid="uid://dofiglom78ioy" path="res://buttons_textures/apply_main.png" id="2_7gl2q"]
+[ext_resource type="Texture2D" uid="uid://cutcueajn6t3k" path="res://buttons_textures/apply_pressed.png" id="3_k6uq2"]
+[ext_resource type="Texture2D" uid="uid://deyboxf7jfe2" path="res://buttons_textures/back_main.png" id="4_jry6h"]
+[ext_resource type="Texture2D" uid="uid://c8gxcdvq5jhei" path="res://buttons_textures/back_pressed.png" id="5_v5k36"]
+
+[node name="SettingsMenuScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_bfykj")
+
+[node name="ApplyButton" type="TextureButton" parent="."]
+layout_mode = 0
+offset_left = 835.0
+offset_top = 593.0
+offset_right = 1135.0
+offset_bottom = 633.0
+texture_normal = ExtResource("2_7gl2q")
+texture_pressed = ExtResource("3_k6uq2")
+
+[node name="BackButton" type="TextureButton" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = -3.45
+anchor_bottom = -3.45
+offset_left = 17.0
+offset_top = 2678.25
+offset_right = 317.0
+offset_bottom = 2718.25
+texture_normal = ExtResource("4_jry6h")
+texture_pressed = ExtResource("5_v5k36")
+
+[node name="TabContainer" type="TabContainer" parent="."]
+layout_mode = 0
+offset_right = 448.0
+offset_bottom = 83.0
+current_tab = 0
+
+[node name="Screen" type="TabBar" parent="TabContainer"]
+layout_mode = 2
+tooltip_text = "Screen"
+tab_alignment = 1
+metadata/_tab_index = 0
+
+[node name="ResolutionDropdown" type="OptionButton" parent="TabContainer/Screen"]
+layout_mode = 0
+offset_left = 746.0
+offset_top = 107.0
+offset_right = 778.0
+offset_bottom = 127.0
+
+[node name="FullscreenCheckbox" type="CheckButton" parent="TabContainer/Screen"]
+layout_mode = 0
+offset_left = 1008.0
+offset_top = 104.0
+offset_right = 1052.0
+offset_bottom = 128.0
+
+[node name="Audio" type="TabBar" parent="TabContainer"]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="SoundSlider" type="HSlider" parent="TabContainer/Audio"]
+layout_mode = 0
+offset_left = 227.0
+offset_top = 148.0
+offset_right = 389.0
+offset_bottom = 164.0
+
+[node name="MusicSlider" type="HSlider" parent="TabContainer/Audio"]
+layout_mode = 0
+offset_left = 227.0
+offset_top = 166.0
+offset_right = 390.0
+offset_bottom = 182.0
+
+[node name="Controls" type="TabBar" parent="TabContainer"]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 2
+
+[node name="ControlsVBox" type="VBoxContainer" parent="TabContainer/Controls"]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0

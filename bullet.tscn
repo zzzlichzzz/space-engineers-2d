@@ -1,0 +1,59 @@
+[gd_scene load_steps=4 format=3 uid="uid://dn1tww2tvrbp8"]
+
+[ext_resource type="Texture2D" uid="uid://bou8m8g7b4lwa" path="res://items_textures/ammo_blast.png" id="1_v7oki"]
+
+[sub_resource type="GDScript" id="GDScript_v7oki"]
+script/source = "#bullet_scene - идет на удаление, надо перенести логику в item_scene с Ttem.Type = AMMO
+
+extends RigidBody2D
+
+var damage: int = 10  # Урон пули, устанавливается при спавне
+var lifetime: float = 5.0  # Время жизни пули в секундах
+var speed: float = 2000.0  # Скорость пули (пиксели/с, синхронизировано с player.gd)
+
+func _ready():
+	# Настраиваем физику пули
+	gravity_scale = 0.0  # Отключаем гравитацию
+	linear_damp = 0.0  # Отключаем затухание движения
+	contact_monitor = true  # Включаем отслеживание столкновений
+	max_contacts_reported = 5  # Максимальное количество контактов для обработки
+	add_to_group(\"bullets\")  # Добавляем пулю в группу для удобства
+
+func _physics_process(delta):
+	# Уменьшаем время жизни пули
+	lifetime -= delta
+	if lifetime <= 0:
+		queue_free()  # Удаляем пулю по истечении времени жизни
+
+func _integrate_forces(state):
+	# Обрабатываем столкновения
+	for i in state.get_contact_count():
+		var collider = state.get_contact_collider_object(i)
+		if collider and collider != get_parent().get_node(\"Player\"):  # Проверяем, что это не игрок
+			if collider.has_method(\"take_damage\"):
+				collider.take_damage(damage)  # Наносим урон объекту
+				print(\"Bullet: Нанесён урон \", damage, \" объекту \", collider.name)
+			elif collider.has_method(\"destroy_tiles\"):  # Если это астероид
+				var contact_point = state.get_contact_local_position(i)
+				var local_point = collider.to_local(contact_point) - collider.tile_map.position
+				var cell = collider.tile_map.local_to_map(local_point)
+				collider.destroy_tiles([cell], damage)  # Уничтожаем тайл
+				print(\"Bullet: Уничтожен тайл \", cell, \" на астероиде \", collider.name)
+			queue_free()  # Удаляем пулю после столкновения
+			break  # Прерываем цикл после первого столкновения
+"
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_v8qja"]
+radius = 3.0
+height = 16.0
+
+[node name="bullet_scene" type="RigidBody2D"]
+script = SubResource("GDScript_v7oki")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_v8qja")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -0.5)
+texture = ExtResource("1_v7oki")
