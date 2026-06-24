@@ -619,11 +619,25 @@ func update_region_map():
 			glow_light.texture_scale = 1.5
 			sprite.add_child(glow_light)
 			
-			# Corona (Sprite2D)
+			# Corona (Sprite2D) с шейдером
 			var corona = Sprite2D.new()
 			corona.texture = load("res://Textures/Space_bodies/star_glow_corona.png")
-			corona.scale = Vector2(1, 1)
-			corona.modulate = warmer_color
+			corona.scale = Vector2(2.5, 2.5) # Делаем холст шире
+			
+			var corona_mat = ShaderMaterial.new()
+			# ВНИМАНИЕ: Укажи правильный путь до файла .gdshader!
+			corona_mat.shader = load("res://resources/star_shader.gdshader")
+			
+			var core_color = make_cooler_color(data["star"]["size"], base_color, 0.4)
+			var tip_color = make_warmer_color(data["star"]["size"], base_color, 0.5)
+			
+			corona_mat.set_shader_parameter("color_core", core_color)
+			corona_mat.set_shader_parameter("color_mid", base_color)
+			corona_mat.set_shader_parameter("color_tip", tip_color)
+			corona_mat.set_shader_parameter("inner_radius", 0.20)
+			corona_mat.set_shader_parameter("max_width", 0.3)
+			
+			corona.material = corona_mat
 			sprite.add_child(corona)
 			
 			# CoreGlow (Sprite2D с аддитивным blend)
@@ -730,11 +744,25 @@ func update_region_map():
 				#binary_glow_light.range_layer_max = 200
 				binary_sprite.add_child(binary_glow_light)
 				
-				# Corona для binary
+				# Corona для binary с шейдером
 				var binary_corona = Sprite2D.new()
 				binary_corona.texture = load("res://Textures/Space_bodies/star_glow_corona.png")
-				binary_corona.scale = Vector2(1, 1)
-				binary_corona.modulate = binary_warmer_color
+				binary_corona.scale = Vector2(2.5, 2.5) # Делаем холст шире
+				
+				var bin_corona_mat = ShaderMaterial.new()
+				# ВНИМАНИЕ: Укажи правильный путь до файла .gdshader!
+				bin_corona_mat.shader = load("res://resources/star_shader.gdshader")
+				
+				var bin_core_color = make_cooler_color(data["binary_star"]["size"], binary_base_color, 0.4)
+				var bin_tip_color = make_warmer_color(data["binary_star"]["size"], binary_base_color, 0.5)
+				
+				bin_corona_mat.set_shader_parameter("color_core", bin_core_color)
+				bin_corona_mat.set_shader_parameter("color_mid", binary_base_color)
+				bin_corona_mat.set_shader_parameter("color_tip", bin_tip_color)
+				bin_corona_mat.set_shader_parameter("inner_radius", 0.20)
+				bin_corona_mat.set_shader_parameter("max_width", 0.3)
+				
+				binary_corona.material = bin_corona_mat
 				binary_sprite.add_child(binary_corona)
 				
 				# CoreGlow для binary

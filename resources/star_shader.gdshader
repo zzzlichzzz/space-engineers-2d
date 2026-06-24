@@ -1,61 +1,111 @@
 shader_type canvas_item;
+render_mode blend_add; // Аддитивный блендинг для свечения
 
-uniform float glow_intensity : hint_range(0.0, 2.0) = 1.0;
-uniform float noise_scale : hint_range(1.0, 20.0) = 5.0;
-uniform float time_scale : hint_range(0.0, 1.0) = 0.2;
-uniform float prominence_strength : hint_range(0.0, 1.0) = 0.5;
-uniform float polar_strength : hint_range(0.0, 1.0) = 0.4;
-uniform float time;
-uniform vec3 glow_color = vec3(1.0);
+uniform float heat_intensity : hint_range(0.0, 1.0) = 0.5;
+uniform float overclock_boost : hint_range(0.0, 1.0) = 0.0;
+uniform float glow_strength : hint_range(0.5, 3.0) = 1.5;
 
+uniform float inner_radius : hint_range(0.05, 0.6) = 0.25;
+uniform float max_width : hint_range(0.05, 0.6) = 0.28;
 
-const float FBM_NORM = 0.875; // 0.5 + 0.25 + 0.125
-const float BASE_RADIUS = 0.45; // Меньше 0.707, чтобы на краю UV glow падал до 0 без искажения
-const float PROM_START = 0.4; // Начало зоны искажения (аналогично 0.6, но пропорционально уменьшено)
-const float PROM_END = 0.707; // Конец зоны (аналогично 0.85, уменьшено до области внутри UV)
+uniform float flame_speed : hint_range(0.5, 6.0) = 2.0;
+uniform float pulse_speed : hint_range(1.0, 10.0) = 5.0;
+uniform float pulse_amount : hint_range(0.0, 0.2) = 0.07;
+uniform float flicker_amount : hint_range(0.0, 1.0) = 0.4;
 
+// Цвета теперь будут прилетать из GDScript!
+uniform vec4 color_core : source_color = vec4(1.0, 0.95, 0.5, 1.0);
+uniform vec4 color_mid  : source_color = vec4(1.0, 0.45, 0.1, 1.0);
+uniform vec4 color_tip  : source_color = vec4(0.7, 0.1, 0.0, 1.0);
 
-// функция шума для снижения артефактов (value noise с fbm для размытия сетки)
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	float a = fract(sin(dot(i + vec2(0.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453);
-	float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453);
-	float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
-	float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
-	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
 
-// функция fbm (fractional brownian motion) с 3 октавами для сглаживания артефактов сетки
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
+}
+
 float fbm(vec2 p) {
-	float res = 0.0;
-	float amp = 0.5;
-	float freq = 1.0;
-	for (int i = 0; i < 3; i++) {
-		res += amp * noise(p * freq);
-		amp *= 0.5;
-		freq *= 2.0;
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 5; i++) {
+		v += a * vnoise(p);
+		p = p * 2.03 + vec2(1.71, 9.21);
+		a *= 0.5;
 	}
-	return res / FBM_NORM;
+	return v;
 }
 
 void fragment() {
-	vec4 base = texture(TEXTURE, UV);
-	vec2 center = vec2(0.5);
-	vec2 dir = UV - center;
-	float theta = atan(dir.y, dir.x);
-	float polar_warp_n = fbm(vec2(theta * 8.0, time * time_scale * 0.3)); // Нормализован, *5 для больше вариаций по углу
-	float warp_n = fbm(UV * noise_scale * 0.6 + vec2(0.0, time * time_scale * 0.6)) * 1.2; // Нормализован аналогично
-	float dist = distance(UV, center);
-	dist -= (warp_n + polar_warp_n * polar_strength) * prominence_strength * 3.0 * smoothstep(PROM_START, PROM_END, dist); // Эффект сильнее на краю (0.6-0.85 радиуса)
-	dist = max(dist, 0.0); // Не даём отрицательному
-	
-	float radial_glow = (1.0 - smoothstep(0.0, BASE_RADIUS, dist)) * glow_intensity;
-	// использование fbm вместо простого noise для снижения видимых квадратов; нормализация к диапазону 0-1, затем *0.25
-	float n = fbm(UV * noise_scale + vec2(time * time_scale, 0.0)) / 1.75 * 0.8 * (1.0 + prominence_strength * 1.5); // /1.75 ≈ сумма амплитуд (0.5+0.25+0.125=0.875, но для нормализации к 0-1)
-	
-	float glow = radial_glow + n;
-	float toned_glow = glow / (1.0 + glow);
-	COLOR = vec4(glow_color * toned_glow, base.a);
+	COLOR = vec4(0.0);
+
+	if (heat_intensity >= 0.001) {
+		vec2 uv = (UV - 0.5) * 2.0;
+		float dist = length(uv);
+		float angle = atan(uv.y, uv.x);
+		float t = TIME;
+
+		float ca = cos(angle);
+		float sa = sin(angle);
+
+		// Тот самый красивый шум, я его не трогал
+		float n1 = fbm(vec2(
+			ca * 3.0 + sa * 2.0 + sin(t * 0.3) * 0.5,
+			sa * 3.0 - ca * 2.0 + dist * 5.0 - t * flame_speed
+		));
+		float n2 = fbm(vec2(
+			ca * 5.0 - sa * 3.0 + 47.0,
+			sa * 5.0 + ca * 3.0 + dist * 3.5 - t * flame_speed * 1.35 + 31.0
+		));
+		float flame = mix(n1, n2, 0.35);
+
+		float pulse = 1.0 + pulse_amount * sin(t * pulse_speed);
+
+		float width = max_width * heat_intensity;
+		// Убрали переменную 'up', теперь радиус идеально ровный по кругу
+		float outer_r = inner_radius + width * pulse;
+		outer_r += flame * width * 0.55;
+
+		float inner_mask = smoothstep(inner_radius - 0.04, inner_radius + 0.03, dist);
+		float outer_mask = 1.0 - smoothstep(outer_r * 0.7, outer_r, dist);
+		float aura = clamp(inner_mask * outer_mask, 0.0, 1.0);
+
+		float edge_dist = (dist - inner_radius) * 18.0;
+		float edge_glow = exp(-(edge_dist * edge_dist)) * heat_intensity;
+
+		float ct = clamp(
+			(dist - inner_radius) / max(outer_r - inner_radius, 0.001),
+			0.0, 1.0
+		);
+		
+		vec3 col_a = mix(color_core.rgb, color_mid.rgb, clamp(ct / 0.35, 0.0, 1.0));
+		vec3 col_b = mix(color_mid.rgb, color_tip.rgb, clamp((ct - 0.35) / 0.65, 0.0, 1.0));
+		vec3 col = mix(col_a, col_b, step(0.35, ct));
+
+		col = mix(col, col * vec3(1.0, 0.4, 0.2), heat_intensity * 0.3);
+		col *= 0.75 + 0.5 * flame;
+		col += color_core.rgb * edge_glow * 0.7;
+
+		float warmth = sin(t * 1.7 + angle * 3.0) * 0.12 + 0.88;
+		col.g *= warmth;
+
+		col = mix(col, col + vec3(0.35, 0.28, 0.18), overclock_boost);
+
+		float alpha = (aura + edge_glow * 0.5) * heat_intensity;
+		alpha *= (1.0 - flicker_amount + flicker_amount * flame);
+		alpha *= glow_strength;
+		alpha *= 1.0 + overclock_boost * 0.5;
+		alpha = clamp(alpha, 0.0, 1.0);
+
+		// Убрали прибавление искр к итоговому цвету
+		COLOR = vec4(col, alpha);
+	}
 }

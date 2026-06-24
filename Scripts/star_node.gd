@@ -73,8 +73,25 @@ func _ready():
 	corona = Sprite2D.new()
 	corona.name = "Corona"
 	corona.texture = preload("res://Textures/Space_bodies/star_glow_corona.png")
-	corona.scale = Vector2(1, 1)
-	corona.modulate = warmer_color
+	
+	# УВЕЛИЧИВАЕМ холст спрайта в 2.5 раза, чтобы пламени было где рисоваться
+	corona.scale = Vector2(2.5, 2.5) 
+	
+	var corona_mat = ShaderMaterial.new()
+	corona_mat.shader = preload("res://resources/star_shader.gdshader") # Проверь путь!
+	
+	var core_color = make_cooler_color(base_color, 0.4) 
+	var tip_color = make_warmer_color(base_color, 0.5)  
+	
+	corona_mat.set_shader_parameter("color_core", core_color)
+	corona_mat.set_shader_parameter("color_mid", base_color)
+	corona_mat.set_shader_parameter("color_tip", tip_color)
+	
+	# Т.к. мы увеличили scale спрайта, радиус звезды внутри шейдера должен стать меньше (0.2 вместо 0.25)
+	corona_mat.set_shader_parameter("inner_radius", 0.20) 
+	corona_mat.set_shader_parameter("max_width", 0.3)
+	
+	corona.material = corona_mat
 	sprite.add_child(corona)
 
 	
