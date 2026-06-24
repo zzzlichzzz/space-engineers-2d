@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://dxwn5s4xom1rl"]
+
+[ext_resource type="Script" uid="uid://sopln4ncovxs" path="res://space_scene.gd" id="1_po6hk"]
+[ext_resource type="PackedScene" uid="uid://predpq5ieek2" path="res://player.tscn" id="2_ptjkp"]
+
+[node name="space_scene" type="Node2D" unique_id=357031565]
+script = ExtResource("1_po6hk")
+player_scene = ExtResource("2_ptjkp")

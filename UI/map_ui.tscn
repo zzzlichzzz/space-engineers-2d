@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://bomnf47vycfws"]
+
+[ext_resource type="Script" uid="uid://ct2gwwtrfdtux" path="res://UI/map_ui.gd" id="1_jh8ig"]
+[ext_resource type="Texture2D" uid="uid://ba0hjw6ftjl1x" path="res://UI/ui_textures/map_bg.png" id="2_a0m6g"]
+[ext_resource type="Texture2D" uid="uid://d360u7xbip13r" path="res://UI/ui_textures/map_bg_2.png" id="2_hxgqj"]
+
+[node name="MapUI" type="Control" unique_id=1680293342]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_jh8ig")
+
+[node name="Frame" type="TextureRect" parent="." unique_id=842354355]
+layout_mode = 0
+offset_right = 700.0
+offset_bottom = 700.0
+texture = ExtResource("2_hxgqj")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1231788696]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("2_a0m6g")

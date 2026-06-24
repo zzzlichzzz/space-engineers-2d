@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://2vsr0tmtewm"]
+
+[ext_resource type="Script" uid="uid://d2ydm0ycm82bb" path="res://planet_surface_scene.gd" id="1_6pycf"]
+[ext_resource type="Script" uid="uid://bc1t5gceposbh" path="res://surface_generator.gd" id="2_uyw4w"]
+
+[node name="planet_surface_scene" type="Node2D" unique_id=311806502]
+script = ExtResource("1_6pycf")
+
+[node name="SurfaceGenerator" type="Node" parent="." unique_id=1077001592]
+script = ExtResource("2_uyw4w")

@@ -384,25 +384,17 @@ func find_flee_target() -> Vector2:
 
 func find_slug_wander_target() -> Vector2:
 	#print(root.log_string, "mob_scene: find_slug_wander_target: my collision_layer: ", collision_layer)
-	#print(root.log_string, "mob_scene: find_slug_wander_target: player collision_layer: ", 
-		#Global.current_player.collision_layer if Global.current_player else "null")
 	#print(root.log_string, "mob_scene: find_slug_wander_target: nearby asteroids: ", nearby_asteroids.size())
 	
 	var nearest_asteroid = null
 	var min_distance = INF
+	
 	for body in nearby_asteroids:
 		if body.is_in_group("rigid_bodies"):
-			var asteroid_pos = body.global_position
-			if body.custom_center_of_mass:
-				asteroid_pos += body.custom_center_of_mass
-			else:
-				body.update_collisions()
-				print(root.log_string, "mob_scene: find_slug_wander_target: WARNING: no custom_center_of_mass for ", body.name)
+			# Используем встроенный center_of_mass RigidBody2D (Godot 4.6+)
+			var asteroid_pos = body.global_position + body.center_of_mass
+			
 			var distance = global_position.distance_to(asteroid_pos)
-			#print(root.log_string, "mob_scene: find_slug_wander_target: asteroid: ", body.name, 
-				#" in group rigid_bodies: ", body.is_in_group("rigid_bodies"), 
-				#" collision_layer: ", body.collision_layer, 
-				#" distance: ", distance)
 			if distance < min_distance:
 				min_distance = distance
 				nearest_asteroid = body
@@ -413,12 +405,7 @@ func find_slug_wander_target() -> Vector2:
 		return Vector2.ZERO
 
 	var max_attempts = 10
-	var asteroid_center = nearest_asteroid.global_position
-	if nearest_asteroid.has_meta("custom_center_of_mass"):
-		asteroid_center += nearest_asteroid.get_meta("custom_center_of_mass", Vector2.ZERO)
-	
-	#print(root.log_string, "mob_scene: find_slug_wander_target: центр ближайшего астероида: ", 
-		#asteroid_center, " , имя астероида: ", nearest_asteroid.name)
+	var asteroid_center = nearest_asteroid.global_position + nearest_asteroid.center_of_mass
 	
 	var space_state = get_world_2d().direct_space_state
 	for i in range(max_attempts):
@@ -428,16 +415,12 @@ func find_slug_wander_target() -> Vector2:
 		
 		var query_point = PhysicsPointQueryParameters2D.new()
 		query_point.position = pos
-		query_point.collision_mask = 1  # Только астероиды
+		query_point.collision_mask = 1
 		query_point.collide_with_bodies = true
 		query_point.collide_with_areas = false
 		var point_collisions = space_state.intersect_point(query_point)
 		if point_collisions.is_empty():
-			#print(root.log_string, "mob_scene: find_slug_wander_target: новая точка для wander: ", pos)
 			return pos
-		#else:
-			#print(root.log_string, "mob_scene: find_slug_wander_target: точка занята: ", pos, 
-				#" collisions: ", point_collisions.size())
 	
 	print(root.log_string, "mob_scene: find_slug_wander_target: не удалось найти свободную точку после ", 
 		max_attempts, " попыток")

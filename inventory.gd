@@ -7,8 +7,9 @@ class_name Inventory
 @onready var root = Global.root
 
 var items: Array[Item] = []
-var max_items: int = 34 # Максимальное количество слотов
+var max_items: int = 36 # Максимальное количество слотов
 var max_equip_items: int = 4
+var max_special_slots: int = 2
 var quick_access_slots: Array[int] = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1] # 10 слотов
 var inventory_ui: Node  # Ссылка на InventoryUI
 var quick_access_scene: Control
@@ -16,6 +17,26 @@ var active_quick_slot: int = -1  # Активный слот быстрого д
 var player : Node = null
 var game_world_scene: Node2D = null
 var item_scene = preload("res://item_scene.tscn")  # Предзагрузка сцены dropped item
+
+const NORMAL_SLOTS: int = 30
+
+
+# === СКОРОСТИ ЗАПОЛНЕНИЯ РЮКЗАКА ===
+var oxygen_transfer_rate: float = 20.0   # единиц O₂ в секунду
+var energy_transfer_rate: float = 50.0   # единиц энергии в секунду
+var _last_refill_ui_update: float = 0.0    # ограничение обновлений инвентаря
+const REFILL_UI_UPDATE_INTERVAL: float = 0.5  # 2 обновления в секунду
+
+
+func is_stackable(item1: Item, item2: Item) -> bool:
+	return item1.current_type == item2.current_type and \
+			item1.name == item2.name and \
+			item1.quantity < item1.max_stack_size
+		
+
+
+
+
 
 func _ready():
 	items.resize(max_items) # Задаём размер массива
@@ -32,38 +53,123 @@ func _ready():
 	if quick_access_scene:  # Синхронизируем начальный активный слот
 		quick_access_scene.update_quick_access_ui()
 
-func add_item(item: Item):
-	for i in range(max_items):
-		if items[i] == null: # Если слот пуст
-			items[i] = item
-			#print("player.inventory: Добавлен предмет: ", item.name, " в слот ", i)
-			if inventory_ui:
-				inventory_ui.create_inventory_ui()  # Прямой вызов
-			return true
-	#print("player.inventory: Инвентарь полон, нельзя добавить предмет: ", item.name)
+
+
+
+
+
+
+func add_item(new_item: Item) -> bool:
+	if new_item == null or new_item.quantity <= 0:
+		return false
+	
+	
+	# === Автоматическое размещение в специализированные слоты ===
+	if try_place_in_specialized_slot(new_item):
+		return true
+	
+	# 1. Пытаемся стакировать в существующие слоты
+	for i in range(NORMAL_SLOTS):
+		var slot_item: Item = items[i]
+		if slot_item != null and is_stackable(slot_item, new_item):
+			var space_left: int = slot_item.max_stack_size - slot_item.quantity
+			if space_left > 0:
+				var amount_to_add: int = min(space_left, new_item.quantity)
+				slot_item.quantity += amount_to_add
+				new_item.quantity -= amount_to_add
+				if new_item.quantity <= 0:
+					if inventory_ui:
+						inventory_ui.create_inventory_ui()
+					return true
+	
+	# 2. Если осталось — ищем пустой слот
+	if new_item.quantity > 0:
+		while new_item.quantity > 0:
+			var placed = false
+			for i in range(NORMAL_SLOTS):
+				if items[i] == null:
+					var to_place = min(new_item.quantity, new_item.max_stack_size)
+					var slot_item = new_item.duplicate()
+					slot_item.quantity = to_place
+					items[i] = slot_item
+					new_item.quantity -= to_place
+					placed = true
+					break
+			if not placed:
+				if inventory_ui:
+					inventory_ui.create_inventory_ui()
+				return false
+		if inventory_ui:
+			inventory_ui.create_inventory_ui()
+		return true
+	
+	# Очистка пустых слотов после расхода ресурсов
+	for i in range(items.size()):
+		if items[i] and items[i].quantity <= 0:
+			items[i] = null
+	
+	
+	# Нет места
+	if inventory_ui:
+		inventory_ui.create_inventory_ui()
 	return false
 
 
 
-func remove_item(index: int):
+
+
+
+
+
+
+func remove_item(index: int) -> bool:
 	if index >= 0 and index < max_items and items[index] != null:
-		var item = items[index]
-		items[index] = null
-		#print("player.inventory: Удалён предмет: ", item.name, " из слота ", index)
-		for i in range(quick_access_slots.size()):
-			if quick_access_slots[i] == index:
-				quick_access_slots[i] = -1
-				#print("Inventory: Очищен слот быстрого доступа ", i, " из-за удаления предмета из инвентаря")
-				if active_quick_slot == i:
-					set_active_quick_slot(-1)  # Сбрасываем активный слот через метод
+		
+		if index >= 30 and index <= 33:
+			# Здесь можно добавить логику снятия экипировки (удаление эффектов и т.д.)
+			pass
+		
+		var item: Item = items[index]
+		item.quantity -= 1
+		if item.quantity <= 0:
+			items[index] = null
+			# Очищаем quick access
+			for i in range(quick_access_slots.size()):
+				if quick_access_slots[i] == index:
+					quick_access_slots[i] = -1
+					if active_quick_slot == i:
+						set_active_quick_slot(-1)
 		if inventory_ui:
-				inventory_ui.create_inventory_ui()  # Прямой вызов
+			inventory_ui.create_inventory_ui()
 		if quick_access_scene:
 			quick_access_scene.update_quick_access_ui()
+		return true
+	
+	# Очистка пустых слотов после расхода ресурсов
+	for i in range(items.size()):
+		if items[i] and items[i].quantity <= 0:
+			items[i] = null
+	
+	if inventory_ui:
+		inventory_ui.create_inventory_ui()
+	if quick_access_scene:
+		quick_access_scene.update_quick_access_ui()
+	
+	return false
+
+
+
+
+
 
 
 func get_items() -> Array[Item]:
 	return items
+
+
+
+
+
 
 func get_item(index: int) -> Item:
 	if index >= 0 and index < max_items:
@@ -73,8 +179,28 @@ func get_item(index: int) -> Item:
 
 
 
+
+
+
+
+
 func pickup_item(item_instance: Node2D) -> bool:
 	var item = Global.configure_item(item_instance.current_type, item_instance.item_name)
+	item.quantity = item_instance.quantity if "quantity" in item_instance else 1
+	
+	
+	if item.current_type == Item.Type.ARMOR and item.name.contains("backpack"):
+		item.max_oxygen = item_instance.max_oxygen
+		item.current_oxygen = item_instance.current_oxygen
+		item.max_energy = item_instance.max_energy
+		item.current_energy = item_instance.current_energy
+	
+	if item.current_type == Item.Type.CONSUM_BAR:
+		item.max_capacity = item_instance.max_capacity
+		item.current_capacity = item_instance.current_capacity
+		item.capacity_unit = item_instance.capacity_unit
+	
+	
 	if item_instance.has_method("get_custom_properties"):  # Пример: Если в будущем добавим метод для уникальных свойств
 		var custom_props = item_instance.get_custom_properties()
 		for prop in custom_props:
@@ -95,8 +221,116 @@ func pickup_item(item_instance: Node2D) -> bool:
 
 
 
+
+
+func drop_stack(index: int):
+	var item: Item = get_item(index)
+	if not item or item.quantity <= 0:
+		return
+	
+	# Создаём dropped item с полным количеством
+	var item_instance = item_scene.instantiate()
+	item_instance.configure_item_type(item.current_type, item.name, item.quantity)
+	
+	
+	game_world_scene.add_child(item_instance)
+	item_instance.apply_instance_data(item)
+	item_instance.global_position = player.global_position + Vector2(32, 0)
+	item_instance.linear_velocity = player.linear_velocity 
+	item_instance.apply_impulse(Vector2(100, 0))
+	
+	# Полностью очищаем слот
+	items[index] = null
+	
+	# Очищаем quick access
+	for i in range(quick_access_slots.size()):
+		if quick_access_slots[i] == index:
+			quick_access_slots[i] = -1
+			if active_quick_slot == i:
+				set_active_quick_slot(-1)
+	
+	# Защита от мгновенного подбора
+	item_instance.set_deferred("monitoring", false)
+	await get_tree().create_timer(0.2).timeout
+	item_instance.set_deferred("monitoring", true)
+	
+	# Очистка пустых слотов после расхода ресурсов
+	for i in range(items.size()):
+		if items[i] and items[i].quantity <= 0:
+			items[i] = null
+	
+	
+	if inventory_ui:
+		inventory_ui.create_inventory_ui()
+	if quick_access_scene:
+		quick_access_scene.update_quick_access_ui()
+
+
+
+
+
+
+
+
+func drop_half(index: int):
+	var item: Item = get_item(index)
+	if not item or item.quantity <= 0:
+		return
+	
+	if item.quantity == 1:
+		drop_item(index)  # если 1 — просто дропаем как раньше
+		return
+	
+	var half: int = item.quantity / 2
+	
+	# Создаём dropped item с половиной
+	var item_instance = item_scene.instantiate()
+	item_instance.configure_item_type(item.current_type, item.name, half)
+	
+	
+	
+	game_world_scene.add_child(item_instance)
+	item_instance.apply_instance_data(item)
+	item_instance.global_position = player.global_position + Vector2(32, 0)
+	item_instance.linear_velocity = player.linear_velocity 
+	item_instance.apply_impulse(Vector2(100, 0))
+	
+	# Уменьшаем в инвентаре
+	item.quantity -= half
+	if item.quantity <= 0:
+		items[index] = null
+		for i in range(quick_access_slots.size()):
+			if quick_access_slots[i] == index:
+				quick_access_slots[i] = -1
+				if active_quick_slot == i:
+					set_active_quick_slot(-1)
+	
+	item_instance.set_deferred("monitoring", false)
+	await get_tree().create_timer(0.2).timeout
+	item_instance.set_deferred("monitoring", true)
+	
+	# Очистка пустых слотов после расхода ресурсов
+	for i in range(items.size()):
+		if items[i] and items[i].quantity <= 0:
+			items[i] = null
+	
+	
+	if inventory_ui:
+		inventory_ui.create_inventory_ui()
+	if quick_access_scene:
+		quick_access_scene.update_quick_access_ui()
+
+
+
+
+
+
+
+
+
+
 func drop_item(index: int):
-	var item = get_item(index)
+	var item: Item = get_item(index)
 	if not item:
 		print(root.log_string, "WARNING! Inventory: drop_item: Предмет не найден в слоте ", index)
 		return
@@ -111,26 +345,53 @@ func drop_item(index: int):
 			print(root.log_string, "WARNING! Inventory: drop_item: game_world_scene не найден!")
 			return
 	
-	# Создаём экземпляр dropped item
+	# Создаём экземпляр dropped item (только 1 единица)
 	var item_instance = item_scene.instantiate()
-	# Устанавливаем имя предмета для логики
 	item_instance.configure_item_type(item.current_type, item.name)
+	
 	
 	# Добавляем в мир и настраиваем позицию/скорость
 	game_world_scene.add_child(item_instance)
-	item_instance.global_position = player.global_position + Vector2(32, 0) # Появляется рядом с игроком
+	item_instance.apply_instance_data(item)
+	item_instance.global_position = player.global_position + Vector2(32, 0)
 	item_instance.linear_velocity = player.linear_velocity 
 	item_instance.apply_impulse(Vector2(100, 0))
 	
-	# Удаляем из инвентаря (это обновит UI и quick access автоматически)
-	self.remove_item(index)
+	# Уменьшаем стек в инвентаре (по 1)
+	item.quantity -= 1
+	if item.quantity <= 0:
+		items[index] = null
+		# Очищаем quick access
+		for i in range(quick_access_slots.size()):
+			if quick_access_slots[i] == index:
+				quick_access_slots[i] = -1
+				if active_quick_slot == i:
+					set_active_quick_slot(-1)
 	
-	## Предотвращение моментального подбора обратно (закомментировано, как в оригинале)
+	## Предотвращение моментального подбора обратно
 	item_instance.set_deferred("monitoring", false)
 	await get_tree().create_timer(0.2).timeout
 	item_instance.set_deferred("monitoring", true)
 	
+	# Очистка пустых слотов после расхода ресурсов
+	for i in range(items.size()):
+		if items[i] and items[i].quantity <= 0:
+			items[i] = null
+	
+	# Обновляем UI
+	if inventory_ui:
+		inventory_ui.create_inventory_ui()
+	if quick_access_scene:
+		quick_access_scene.update_quick_access_ui()
+	
+	
+	
 	#print(root.log_string, "Inventory: drop_item: Выброшен предмет '%s' из слота %d в мир" % [item.name, index])
+
+
+
+
+
 
 
 
@@ -163,6 +424,11 @@ func assign_to_quick_access(inventory_index: int, slot_index: int) -> bool:
 
 
 
+
+
+
+
+
 func assign_to_equipment(inventory_index: int, equip_index: int) -> bool:
 	if inventory_index < 0 or inventory_index >= max_items or items[inventory_index] == null:
 		print(root.log_string, "Inventory: Нельзя назначить предмет в снаряжение, индекс:", inventory_index)
@@ -173,24 +439,33 @@ func assign_to_equipment(inventory_index: int, equip_index: int) -> bool:
 	
 	
 	var item = items[inventory_index]
-	## Проверка типа предмета (будущая логика)
-	#if item.current_type != Item.Type.TOOL: # Предположим, только инструменты в снаряжение
-		#print("Inventory: Нельзя экипировать ", item.name, " - требуется тип TOOL")
-		#return false
+	## Проверка типа предмета
+		
+	if item.current_type != Item.Type.ARMOR:
+		print(root.log_string, "Inventory: Нельзя экипировать %s — это не броня (ARMOR)" % item.name)
+		return false
 	
-	# Обмен предметами
+	var required_placing_idx = equip_index + 1  # 0→1 (helmet), 1→2 (upper), 2→3 (lower), 3→4 (backpack)
+	if item.armor_placing_idx != required_placing_idx:
+		print(root.log_string, "Inventory: Неверный слот для брони! %s требует индекс %d, а слот %d ожидает %d" % 
+				[item.name, item.armor_placing_idx, equip_index, required_placing_idx])
+		return false
+		
+		
 	var equip_slot = 30 + equip_index
-	var temp_item = items[equip_slot]
+	var old_item = items[equip_slot]
+	
+	# === Меняем предметы ===
 	items[equip_slot] = item
-	items[inventory_index] = temp_item
-	#print("Inventory: Обмен предметами: ", item.name, " в слот снаряжения ", equip_slot)
-	# Обновляем характеристики (будущая логика)
-	#apply_equipment_effects(item, equip_index)
+	items[inventory_index] = old_item
+	
+	# Пересчитываем защитные параметры
+	recalculate_armor_stats()
 	
 	if inventory_ui:
 		inventory_ui.create_inventory_ui()
+	
 	return true
-
 
 
 
@@ -214,6 +489,10 @@ func assign_to_equipment(inventory_index: int, equip_index: int) -> bool:
 #
 
 
+
+
+
+
 func set_active_quick_slot(slot_index: int):
 	if slot_index < 0 or slot_index >= quick_access_slots.size():
 		slot_index = -1  # Сбрасываем на -1, если индекс некорректный
@@ -232,8 +511,14 @@ func set_active_quick_slot(slot_index: int):
 
 
 
+
+
+
+
 func _input(event):
 	if event is InputEventKey and event.pressed:
+		
+		
 		if not player:
 			player = get_parent()
 			if not player:
@@ -241,6 +526,9 @@ func _input(event):
 			return
 		# Обработка клавиш 0–9 (с учётом нумерации с 0)
 		for i in range(10):
+			var crafting_windows = get_tree().get_nodes_in_group("crafting_window")
+			if not crafting_windows.is_empty() and crafting_windows[0].visible:
+				break
 			if event.is_action_pressed("quick_slot_" + str(i + 1)):
 				#print("Inventory: _input: Нажата клавиша для слота ", i)
 				set_active_quick_slot(i)
@@ -284,5 +572,208 @@ func use_quick_access_item(slot_index: int):
 			#inventory_ui.create_inventory_ui()
 			#inventory_ui.update_quick_access_ui()
 
+
+
+
+
+
+
+
+func can_add_item(new_item: Item) -> bool:
+	if new_item == null or new_item.quantity <= 0:
+		return false
+	
+	var remaining = new_item.quantity
+	
+	# 1. Пытаемся стакировать
+	for i in range(NORMAL_SLOTS):
+		var slot_item = items[i]
+		if slot_item and is_stackable(slot_item, new_item):
+			var space_left = slot_item.max_stack_size - slot_item.quantity
+			if space_left > 0:
+				var amount = min(space_left, remaining)
+				remaining -= amount
+				if remaining <= 0:
+					return true
+	
+	# 2. Сколько пустых слотов нужно
+	if remaining > 0:
+		var needed_slots = 0
+		var temp = remaining
+		while temp > 0:
+			needed_slots += 1
+			temp -= min(temp, new_item.max_stack_size)
+		
+		var empty_slots = 0
+		for i in range(NORMAL_SLOTS):
+			if items[i] == null:
+				empty_slots += 1
+		
+		return empty_slots >= needed_slots
+	
+	return true
+
+
+
+
+
+
+func apply_equipment_effects(item: Item, equip_index: int):
+	if not item or not player:
+		return
+	
+	player.total_armor += item.armor
+	player.radioactivity_limit = max(player.radioactivity_limit, item.radioactivity_limit)
+	player.safe_temp_min = min(player.safe_temp_min, item.safe_temp_min)
+	player.safe_temp_max = max(player.safe_temp_max, item.safe_temp_max)
+	
+	
+	# Герметичность — только если все части костюма sealed
+	# (простая логика: если надели sealed-часть — проверяем все)
+	var all_sealed = true
+	for i in range(4):
+		var eq = get_item(30 + i)
+		if eq and eq.current_type == Item.Type.ARMOR:
+			if not eq.is_sealed:
+				all_sealed = false
+				break
+	player.is_sealed = all_sealed
+	
+	#print(root.log_string, "Inventory: Применены эффекты %s (armor +%.1f)" % [item.name, item.armor])
+
+
+
+
+
+func recalculate_armor_stats():
+	if not player:
+		return
+	
+	var total_armor_value: float = 0.0
+	var min_rad = 999.0
+	var worst_temp_min = -999.0   # самый высокий нижний порог (самая слабая холодозащита)
+	var worst_temp_max = 999.0    # самый низкий верхний порог (самая слабая теплозащита)
+	var all_sealed = true
+	
+	var num_body_pieces: int = 0   # только helmet/upper/lower
+	
+	for i in range(4):
+		var item = get_item(30 + i)
+		if item and item.current_type == Item.Type.ARMOR:
+			total_armor_value += item.armor
+			
+			# Самый слабый параметр
+			# Только 3 части тела влияют на rad/temp/sealed
+			if i < 3:
+				num_body_pieces += 1
+				min_rad = min(min_rad, item.radioactivity_limit)
+				worst_temp_min = max(worst_temp_min, item.safe_temp_min)
+				worst_temp_max = min(worst_temp_max, item.safe_temp_max)
+				if not item.is_sealed:
+					all_sealed = false
+	
+	
+	# ====================== ПРИМЕНЯЕМ ======================
+	player.total_armor = total_armor_value
+	
+	
+	# Rad / Temp / Sealed — ТОЛЬКО при ПОЛНОМ костюме
+	if num_body_pieces == 3:
+		player.radioactivity_limit = min_rad if min_rad < 999.0 else player.BASE_RAD_LIMIT
+		player.safe_temp_min = worst_temp_min if worst_temp_min > -999.0 else player.BASE_TEMP_MIN
+		player.safe_temp_max = worst_temp_max if worst_temp_max < 999.0 else player.BASE_TEMP_MAX
+		player.is_sealed = all_sealed
+	else:
+		player.radioactivity_limit = player.BASE_RAD_LIMIT
+		player.safe_temp_min = player.BASE_TEMP_MIN
+		player.safe_temp_max = player.BASE_TEMP_MAX
+		player.is_sealed = false
+	
+	
+	#print(root.log_string, "Inventory: Пересчитана защита | Rad: %.1f | Temp: %.0f..%.0f | Sealed: %s" % 
+	#		[player.radioactivity_limit, player.safe_temp_min, player.safe_temp_max, player.is_sealed])
+	
+
+
+
+
+func try_place_in_specialized_slot(new_item: Item) -> bool:
+	if new_item == null or new_item.quantity <= 0:
+		return false
+	
+	var target_slot := -1
+	
+	# === АВТО-ЭКИПИРОВКА БРОНИ (слоты 30-33) ===
+	if new_item.current_type == Item.Type.ARMOR:
+		if "armor_placing_idx" in new_item:
+			var equip_index = new_item.armor_placing_idx - 1
+			if equip_index >= 0 and equip_index < max_equip_items:
+				target_slot = 30 + equip_index
+	
+	# === АВТО-РАЗМЕЩЕНИЕ РАСХОДНИКОВ ===
+	elif new_item.current_type == Item.Type.CONSUM_BAR:
+		match new_item.name:
+			"Battery":
+				target_slot = 34
+			"OxygenCylinder":
+				target_slot = 35
+	
+	# Если нашли подходящий свободный специализированный слот
+	if target_slot != -1 and items[target_slot] == null:
+		items[target_slot] = new_item
+		
+		if new_item.current_type == Item.Type.ARMOR:
+			recalculate_armor_stats()
+		
+		# Обновляем UI
+		if inventory_ui:
+			inventory_ui.create_inventory_ui()
+		if quick_access_scene:
+			quick_access_scene.update_quick_access_ui()
+		
+		print(root.log_string, "Inventory: Авто-размещение %s → специализированный слот %d" % [new_item.name, target_slot])
+		return true
+	
+	return false
+
+
+
+
+
+func auto_refill_oxygen(delta: float):
+	var tank = get_item(35)
+	var backpack = get_item(33)
+	
+	if tank and tank.current_type == Item.Type.CONSUM_BAR and tank.name == "OxygenCylinder":
+		if tank.current_capacity > 0 and backpack and "current_oxygen" in backpack:
+			var transfer = min(oxygen_transfer_rate * delta, tank.current_capacity, backpack.max_oxygen - backpack.current_oxygen)
+			if transfer > 0:
+				tank.current_capacity -= transfer
+				backpack.current_oxygen += transfer
+				# Обновляем UI только если нужно (экономим FPS)
+				_last_refill_ui_update -= delta
+				if inventory_ui and inventory_ui.visible and _last_refill_ui_update <= 0.0:
+					inventory_ui.create_inventory_ui()
+					_last_refill_ui_update = REFILL_UI_UPDATE_INTERVAL
+
+
+
+func auto_refill_energy(delta: float):
+	var battery = get_item(34)
+	var backpack = get_item(33)
+	
+	if battery and battery.current_type == Item.Type.CONSUM_BAR and battery.name == "Battery":
+		if battery.current_capacity > 0 and backpack and "current_energy" in backpack:
+			var transfer = min(energy_transfer_rate * delta, 
+							 battery.current_capacity, 
+							 backpack.max_energy - backpack.current_energy)
+			if transfer > 0:
+				battery.current_capacity -= transfer
+				backpack.current_energy += transfer
+				# Обновляем UI только если инвентарь открыт
+				_last_refill_ui_update -= delta
+				if inventory_ui and inventory_ui.visible and _last_refill_ui_update <= 0.0:
+					inventory_ui.create_inventory_ui()
+					_last_refill_ui_update = REFILL_UI_UPDATE_INTERVAL
 
 ###____________________КОНЕЦ СКРИПТА____________________######

@@ -1,25 +1,27 @@
-[gd_scene load_steps=16 format=3 uid="uid://blwcnvyruiq66"]
+[gd_scene format=3 uid="uid://blwcnvyruiq66"]
 
 [ext_resource type="Script" uid="uid://8dyfkgurbcf0" path="res://root_node.gd" id="1_qyxd3"]
 [ext_resource type="Script" uid="uid://ded1cu0mqqhm5" path="res://game_settings.gd" id="3_3y6ub"]
 [ext_resource type="Script" uid="uid://c7v3mj8algbc6" path="res://scene_manager.gd" id="3_y2gys"]
-[ext_resource type="Script" uid="uid://cwoc71g4cafem" path="res://ui_manager.gd" id="4_7aief"]
+[ext_resource type="Script" uid="uid://cwoc71g4cafem" path="res://UI/ui_manager.gd" id="4_7aief"]
 [ext_resource type="PackedScene" uid="uid://ctuialf2emjsa" path="res://main_menu_scenes/main_menu_scene.tscn" id="4_au70p"]
 [ext_resource type="PackedScene" uid="uid://ci8cyxly3lv7m" path="res://game_world_scene.tscn" id="6_3jtgt"]
-[ext_resource type="PackedScene" uid="uid://cubtbw81avwow" path="res://pause_menu.tscn" id="6_au70p"]
-[ext_resource type="Script" uid="uid://n5xq53tifuti" path="res://world_manager.gd" id="6_rgetd"]
+[ext_resource type="PackedScene" uid="uid://cubtbw81avwow" path="res://UI/pause_menu.tscn" id="6_au70p"]
 [ext_resource type="PackedScene" uid="uid://dopdv8cjut7rn" path="res://main_menu_scenes/world_settings_scene.tscn" id="7_7w2nb"]
 [ext_resource type="PackedScene" uid="uid://bhkfki6eabg1l" path="res://main_menu_scenes/settings_menu_scene.tscn" id="7_oqkll"]
-[ext_resource type="Script" uid="uid://c834edlg8kmyi" path="res://Archived/world_render.gd" id="7_rgetd"]
-[ext_resource type="Script" uid="uid://dccs0bru6tunt" path="res://hud.gd" id="9_ty23t"]
-[ext_resource type="PackedScene" uid="uid://cx7m0lbasyxje" path="res://inventory_ui_scene.tscn" id="10_tfjjp"]
-[ext_resource type="Script" uid="uid://3xulxeqjr7am" path="res://Debug/debug.gd" id="11_3jtgt"]
-[ext_resource type="PackedScene" uid="uid://f84bb2bsnb3v" path="res://quick_access_scene.tscn" id="12_tfjjp"]
+[ext_resource type="Script" uid="uid://dccs0bru6tunt" path="res://UI/hud.gd" id="9_ty23t"]
+[ext_resource type="PackedScene" uid="uid://cx7m0lbasyxje" path="res://UI/inventory_ui_scene.tscn" id="10_tfjjp"]
+[ext_resource type="Script" uid="uid://3xulxeqjr7am" path="res://Scripts/debug.gd" id="11_3jtgt"]
+[ext_resource type="PackedScene" uid="uid://f84bb2bsnb3v" path="res://UI/quick_access_scene.tscn" id="12_tfjjp"]
+[ext_resource type="PackedScene" uid="uid://bomnf47vycfws" path="res://UI/map_ui.tscn" id="14_tfjjp"]
+[ext_resource type="PackedScene" uid="uid://bbcxoausynny1" path="res://UI/crafting_ui_scene.tscn" id="15_oqkll"]
+[ext_resource type="PackedScene" uid="uid://bgion3gr41sjt" path="res://UI/suit_ui.tscn" id="16_l2wpv"]
+[ext_resource type="PackedScene" uid="uid://bqyh2n4y3cods" path="res://UI/building_ui_scene.tscn" id="17_jkk1r"]
 
-[node name="root_node" type="Node"]
+[node name="root_node" type="Node" unique_id=1215747250]
 script = ExtResource("1_qyxd3")
 
-[node name="SceneManager" type="Node" parent="."]
+[node name="SceneManager" type="Node" parent="." unique_id=1268068925]
 script = ExtResource("3_y2gys")
 main_menu_scene = ExtResource("4_au70p")
 game_world_scene = ExtResource("6_3jtgt")
@@ -27,18 +29,18 @@ world_settings_scene = ExtResource("7_7w2nb")
 pause_menu_scene = ExtResource("6_au70p")
 settings_menu_scene = ExtResource("7_oqkll")
 
-[node name="SettingsManager" type="Node" parent="."]
+[node name="SettingsManager" type="Node" parent="." unique_id=251029569]
 script = ExtResource("3_3y6ub")
 
-[node name="UIManager" type="Node" parent="."]
+[node name="UIManager" type="Node" parent="." unique_id=136318567]
 script = ExtResource("4_7aief")
 
-[node name="UI_layer" type="CanvasLayer" parent="UIManager"]
+[node name="UI_layer" type="CanvasLayer" parent="UIManager" unique_id=376551446]
 
-[node name="Debug" type="CanvasLayer" parent="UIManager/UI_layer"]
+[node name="Debug" type="CanvasLayer" parent="UIManager/UI_layer" unique_id=1976127790]
 script = ExtResource("11_3jtgt")
 
-[node name="Control" type="Control" parent="UIManager/UI_layer/Debug"]
+[node name="Control" type="Control" parent="UIManager/UI_layer/Debug" unique_id=389815261]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -48,54 +50,52 @@ offset_bottom = -608.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="UIManager/UI_layer/Debug/Control"]
+[node name="VBoxContainer" type="VBoxContainer" parent="UIManager/UI_layer/Debug/Control" unique_id=1140130004]
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 40.0
 
-[node name="Label1" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+[node name="Label1" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer" unique_id=1350902944]
 layout_mode = 2
 
-[node name="Label2" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+[node name="Label2" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer" unique_id=725780088]
 layout_mode = 2
 
-[node name="Label3" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+[node name="Label3" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer" unique_id=2037619511]
 layout_mode = 2
 
-[node name="Label4" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+[node name="Label4" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer" unique_id=51231784]
 layout_mode = 2
 
-[node name="Label5" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer"]
+[node name="Label5" type="Label" parent="UIManager/UI_layer/Debug/Control/VBoxContainer" unique_id=2013799347]
 layout_mode = 2
 
-[node name="HUD" type="CanvasLayer" parent="UIManager/UI_layer"]
+[node name="HUD" type="CanvasLayer" parent="UIManager/UI_layer" unique_id=1184465635]
 script = ExtResource("9_ty23t")
 inventory_ui_scene = ExtResource("10_tfjjp")
 quick_access_ui_scene = ExtResource("12_tfjjp")
+map_ui_scene = ExtResource("14_tfjjp")
+crafting_ui_scene = ExtResource("15_oqkll")
+suit_ui_scene = ExtResource("16_l2wpv")
+building_ui_scene = ExtResource("17_jkk1r")
 
-[node name="HealthLabel" type="Label" parent="UIManager/UI_layer/HUD"]
+[node name="HealthLabel" type="Label" parent="UIManager/UI_layer/HUD" unique_id=1905554113]
 offset_left = 10.0
 offset_top = 7.0
 offset_right = 182.0
 offset_bottom = 34.0
 
-[node name="HealthBar" type="ProgressBar" parent="UIManager/UI_layer/HUD"]
+[node name="HealthBar" type="ProgressBar" parent="UIManager/UI_layer/HUD" unique_id=1322544956]
 offset_left = 5.0
 offset_top = 5.0
 offset_right = 176.0
 offset_bottom = 32.0
 show_percentage = false
 
-[node name="QuickMenu" type="Control" parent="UIManager/UI_layer/HUD"]
+[node name="QuickMenu" type="Control" parent="UIManager/UI_layer/HUD" unique_id=1230847116]
 layout_mode = 3
 anchors_preset = 0
 offset_left = 307.0
 offset_top = 585.0
 offset_right = 850.0
 offset_bottom = 639.0
-
-[node name="WorldManager" type="Node" parent="."]
-script = ExtResource("6_rgetd")
-
-[node name="WorldRender" type="Node" parent="."]
-script = ExtResource("7_rgetd")

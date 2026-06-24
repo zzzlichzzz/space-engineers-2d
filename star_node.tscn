@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://dvcdb5gtpe62v"]
+
+[ext_resource type="Script" uid="uid://d2qa328viixqc" path="res://Scripts/star_node.gd" id="1_q8pje"]
+[ext_resource type="Texture2D" uid="uid://bur4yx2hig714" path="res://UI/star_placeholder.png" id="2_2t6ru"]
+[ext_resource type="Texture2D" uid="uid://imglretacwap" path="res://Textures/Space_bodies/star_glow_corona.png" id="3_bqy4p"]
+
+[node name="StarNode" type="Node2D" unique_id=513661184]
+script = ExtResource("1_q8pje")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1650661040]
+texture = ExtResource("2_2t6ru")
+
+[node name="GlowLight" type="PointLight2D" parent="Sprite2D" unique_id=829078756]
+texture = ExtResource("3_bqy4p")

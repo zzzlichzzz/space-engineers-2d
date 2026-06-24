@@ -1,6 +1,6 @@
 [gd_scene load_steps=4 format=3 uid="uid://dn1tww2tvrbp8"]
 
-[ext_resource type="Texture2D" uid="uid://bou8m8g7b4lwa" path="res://items_textures/ammo_blast.png" id="1_v7oki"]
+[ext_resource type="Texture2D" uid="uid://bou8m8g7b4lwa" path="res://Textures/items_textures/ammo_blast.png" id="1_v7oki"]
 
 [sub_resource type="GDScript" id="GDScript_v7oki"]
 script/source = "#bullet_scene - идет на удаление, надо перенести логику в item_scene с Ttem.Type = AMMO

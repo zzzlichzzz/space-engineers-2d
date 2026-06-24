@@ -1,21 +1,45 @@
 ### СКРИПТ game_world_scene.gd - корневой узел игрового мира
 extends Node2D
 
-@export var player_scene: PackedScene  # Префаб игрока
+@export var space_scene: PackedScene
+@export var surface_scene: Node2D = null
 @export var spawn_position: Vector2 = Vector2(0, 0) #ВРЕМЕННАЯ ЗАГЛУШКА
 
 @onready var root = Global.root
 @onready var chunk_manager = $ChunkManager # Ссылка на менеджер чанков
+@onready var galaxy_manager = $GalaxyManager
+@onready var camera = $Camera2D
+
+var chunk_size = Global.chunk_size  # 10000 (1\5 игровой а.е.)
+var region_size = Global.region_size  # для тестов установлен как 20*chunk_size, должен быть 1250*chunk_size (1 игровой световой год)
+
 
 var player: Node2D = null
 
+var star: Node2D = null  # Ссылка на звезду
+var binary_star: Node2D = null # Ссылка на вторую звезду в бинарной системе
+var planets: Array = []  # Массив маркеров планет
+
+var star_color: Color = Color.WHITE
+var parallax_bg: Node2D = null
+var bg_offset = Vector2(0,0)
+var camera_prev_pos  = Vector2.ZERO
+
 signal world_ready(spawn_position: Vector2)# Сигнал о завершении генерации мира
 signal player_spawned
+var current_scene: Node2D = null
+var current_environment: String = "space" # "space" | "planet" хранится именно в этом узле, чтобы быстро понимать контекст работы кода
 
-#
-#
-#
-#
+var is_transitioning: bool = false
+
+
+const MIRRORING_SIZE = 3072.0  # Размер зеркального повторения (должен быть большим для плавности при скоростях 1000+ px/s)
+const NUM_STARS_PER_LAYER = 2000  # Количество звёзд на слой
+const NUM_DUST_CLOUDS = 200
+
+
+
+
 # Устанавливает позицию спавна перед созданием игрока
 func set_spawn(new_position: Vector2, spawn_type: String = "space") -> void:
 	spawn_position = new_position
@@ -41,19 +65,202 @@ func set_spawn(new_position: Vector2, spawn_type: String = "space") -> void:
 # Пример вызова перед спавном
 #set_spawn(Vector2(1000, 500), "planet")  # Установить спавн на планете
 
+
 #
 #
 #
 #
 func _ready() :
 	Global.chunk_manager = chunk_manager
+	Global.galaxy_manager = galaxy_manager
+	Global.camera = camera
+	Global.game_world_scene = self
+	galaxy_manager.preload_regions_around(galaxy_manager.start_region_key)
+	add_to_group("game_world")
 	print(root.log_string, "game_world_scene: Сцена игрового мира загружена.")
+	
+	
+	z_index = 0
+	
+	spawn_position = Vector2(0, 0) #заглушка, в будущем спавн будет рядом с планетами или сразу на поверхности
+	galaxy_manager.preload_regions_around(Vector2(0, 0), 8)
+	
+	if space_scene:
+		current_scene = space_scene.instantiate()  # инстанцирование космоса
+		add_child(current_scene)  # добавление как child
+		current_environment = "space"
+	# Генерируем данные для стартового региона и корректируем spawn_position (например, около звезды, если есть)
+		var start_region_data = galaxy_manager.get_region_data(Vector2(0, 0))
+		
+		
+		var safe_distance = Global.D * 50
+		var random_angle = randf() * TAU  # 0 … 2π
+		
+		if start_region_data["planets"].size() > 0:
+			var candidate_planets: Array = []
+			
+			# Собираем только НЕ газовые гиганты
+			for planet_data in start_region_data["planets"]:
+				if planet_data["type"] != "gas":
+					candidate_planets.append(planet_data)
+			
+			var target_planet: Dictionary = {}
+			
+			if not candidate_planets.is_empty(): # Есть хотя бы одна "нормальная" планета → берём случайную
+				target_planet = candidate_planets[randi() % candidate_planets.size()]
+				safe_distance = Global.D * 0.5
+				#print(root.log_string, "game_world_scene: _ready → выбрана для спавна НЕ газовая планета: ", target_planet.planet_type)
+			
+			elif not start_region_data["planets"].is_empty(): # Все планеты — газовые → берём любую (fallback)
+				target_planet = start_region_data["planets"][randi() % start_region_data["planets"].size()]
+				safe_distance = Global.D * 5
+				#print(root.log_string, "game_world_scene: _ready → ВСЕ планеты газовые → выбрана: ", target_planet.planet_type)
+			
+			else: # Теоретически не должно произойти, но на всякий случай
+				print(root.log_string, "game_world_scene: _ready → planets массив пустой после спавна — странно")
+			
+			if target_planet:
+				var planet_angle = target_planet["initial_angle"]  # Новое: извлечение угла из данных
+				var planet_radius = target_planet["orbital_radius"]  # Новое: извлечение радиуса из данных
+				var planet_pos = Vector2(cos(planet_angle), sin(planet_angle)) * planet_radius  # Новое: расчет позиции планеты на основе данных (звезда в (0,0))
+				var offset = Vector2(cos(random_angle), sin(random_angle)) * safe_distance  # Изменено: offset от позиции планеты
+				
+				spawn_position = planet_pos + offset
+				
+				print(root.log_string, 
+					"game_world_scene: _ready → спавн на планете '", target_planet["type"], 
+					"' на расстоянии 0.5D = ", safe_distance, 
+					 "   финальная позиция: ", spawn_position)
+			
+			else:
+				# Очень редкий fallback — около звезды или центр региона
+				var offset = Vector2(cos(random_angle), sin(random_angle)) * safe_distance
+				spawn_position = Vector2(randf_range(-1500, 1500), randf_range(-1500, 1500)) + offset
+				#print(root.log_string, "game_world_scene: _ready → критический fallback спавна (нет подходящих планет)")
+
+		else:
+			# Нет планет вообще → около звезды или центр (старое поведение)
+			if start_region_data["star"]:
+				var offset = Vector2(cos(random_angle), sin(random_angle)) * safe_distance
+				spawn_position = Vector2(randf_range(-500, 500), randf_range(-500, 500)) + offset
+			print(root.log_string, "game_world_scene: _ready → нет планет в стартовом регионе")
+		print(root.log_string, "game_world_scene: Итоговая spawn_position: ", spawn_position)
+		
+		current_scene.spawn_position = spawn_position
+		current_scene.spawn_player()
+		
+		emit_signal("world_ready", spawn_position)
+	else:
+		print(root.log_string, "game_world_scene: _ready: space_scene не найдена!")
+	
+	
 	if player != null:
 		print(root.log_string, "game_world_scene: Игрок уже заспавнен, повторного спавна не будет.")
 		return
 	emit_signal("world_ready", spawn_position)
-	call_deferred("spawn_player")
+
+
+
+
+
+
+# Основная функция для перехода на поверхность планеты
+# Вызывается из planet_marker_node._on_transition_body_entered
+func initiate_planet_transition(planet_marker: Node2D, planet_data: Dictionary, body: Node2D, is_player: bool = false):
+	if not is_instance_valid(body):
+		return
 	
+	if Global.is_player_transitioning: # защита от повторных вызовов
+		return 
+	Global.is_player_transitioning = true
+	current_environment = "planet"
+	
+	print(root.log_string, "game_world_scene: Переход на поверхность планеты ", planet_data.get("type", "unknown"))
+	
+	if is_player and body.has_method("prepare_for_planet_transition"):
+		body.prepare_for_planet_transition()
+		Global.set_player_location(Global.PlayerLocation.PLANET_SURFACE, planet_data)
+	
+	if chunk_manager:
+			if chunk_manager.has_method("unregister_body_from_space"):
+				chunk_manager.unregister_body_from_space(body)
+			else:
+				# Fallback очистка
+				for comp_key in chunk_manager.loaded_objects.keys():
+					chunk_manager.loaded_objects[comp_key].erase(body)
+				for comp_key in chunk_manager.preloaded_objects.keys():
+					chunk_manager.preloaded_objects[comp_key].erase(body)
+	
+# === п.1: Создаём/получаем сцену поверхности по данным планеты (если ещё нет) ===
+	
+	if planet_marker.has_meta("planet_surface_scene"):
+		surface_scene = planet_marker.get_meta("planet_surface_scene")
+	else:
+		# Используем реальную сцену planet_surface_scene.tscn + скрипты
+		var packed = load("res://planet_surface_scene.tscn")
+		surface_scene = packed.instantiate()
+		surface_scene.z_index = 1000
+		add_child(surface_scene)
+		
+		planet_marker.set_meta("planet_surface_scene", surface_scene)
+		
+		if surface_scene.has_method("generate_surface_from_planet_data"):
+			surface_scene.call_deferred("generate_surface_from_planet_data", planet_data)
+		
+	# === п.2: Переподчиняем тело + ПОЛНАЯ очистка из космоса ===
+	if is_instance_valid(body) and surface_scene:
+		var old_parent = body.get_parent()
+		if old_parent:
+			old_parent.remove_child(body)
+		
+		
+		
+		surface_scene.add_child(body)
+		
+		
+		
+		#  Строгая изоляция коллизий — тела поверхности НЕ взаимодействуют с космическими телами
+		# Меняем collision layers ТОЛЬКО при реальном переходе на поверхность
+		# Слой 1-6 = космос, слой 7-12 = поверхность планеты
+		if body is RigidBody2D:
+			body.collision_layer = 8
+			body.collision_mask = 8
+			if body.has_method("toggle_collisions"):
+				body.toggle_collisions(true)
+			print(root.log_string, "game_world_scene: collision_layer = 4 (поверхность) для ", body.name)
+	
+		if is_player:
+			Global.set_player(body)
+			body.on_planet = true
+	
+	# === п.3: Игрок → поверхность становится основной, космос остаётся фоновым ===
+	if is_player:
+		if current_scene and current_scene != surface_scene:
+			pass  # НЕ удаляем космос — он продолжает симулировать орбиты
+		
+		current_scene = surface_scene
+		
+		
+		if camera and is_instance_valid(body):
+			camera.target = body
+			camera.global_position = body.global_position
+		
+		print(root.log_string, "game_world_scene: Игрок на поверхности. Космос работает на фоне")
+	else:
+		print(root.log_string, "game_world_scene: Тело перешло на поверхность (изоляция активна).")
+
+		# TODO: В будущем — обновить HUD, убрать/изменить компас, переключить управление (jetpack → walking если inside_tiled_body)
+	Global.is_player_transitioning = false
+
+
+
+
+#func _on_sub_scene_player_spawned(player_instance: Node2D):  # Добавлено: метод для ретрансляции сигнала
+	#emit_signal("player_spawned", player_instance)  # Добавлено: ретрансляция сигнала player_spawned
+#
+
+
+
 	
 	###ВРЕМЕННАЯ ОТЛАДКА
 	#await get_tree().create_timer(1.0).timeout  # Ждём 1 секунду после загрузки сцены
@@ -88,46 +295,30 @@ func _ready() :
 
 
 
+func switch_to_planet(planet_data: Dictionary):
+	if current_scene:
+		var player = Global.get_player()
+		if player:
+			current_scene.remove_child(player)  # удаление игрока из текущей подсцены
+		current_scene.queue_free()
+		current_environment = "planet"
 
 
-func spawn_player():
-	print(root.log_string, "game_world_scene: spawn_player: начинаем спавн игрока...")
-	player = player_scene.instantiate()
-	var start_chunk_key = Vector2(floor(spawn_position.x / chunk_manager.chunk_size), 
-									floor(spawn_position.y / chunk_manager.chunk_size))
-	chunk_manager.player_region = Vector2(0, 0)  # Начальный регион
-	
-	if start_chunk_key.x < 0 or start_chunk_key.x >= chunk_manager.chunks_per_region_axis or \
-		start_chunk_key.y < 0 or start_chunk_key.y >= chunk_manager.chunks_per_region_axis:
-		print(root.log_string, "WARNING: spawn_player: стартовая позиция вне границ региона, корректируем на центр")
-		start_chunk_key = Vector2(chunk_manager.chunks_per_region_axis / 2, chunk_manager.chunks_per_region_axis / 2)
-		spawn_position = (start_chunk_key - Vector2(chunk_manager.chunks_per_region_axis / 2, chunk_manager.chunks_per_region_axis / 2)) * chunk_manager.chunk_size
-	
-	chunk_manager.player_chunk = start_chunk_key
-	var composite_key = {"region_key": chunk_manager.player_region, "chunk_key": start_chunk_key}
-	var chunk_data = chunk_manager.create_or_load_chunk(composite_key)
-	if chunk_data:
-		add_child(chunk_data["chunk"])  # ДОБАВЛЕНО: add to scene
-		chunk_manager.loaded_chunks[composite_key] = chunk_data["chunk"]  # ДОБАВЛЕНО
-		for obj in chunk_data["objects"]:
-			add_child(obj)  # ДОБАВЛЕНО
-		chunk_manager.loaded_objects[composite_key] = chunk_data["objects"]  # ДОБАВЛЕНО
-		print(root.log_string, "game_world_scene: Стартовый чанк добавлен: ", chunk_data["chunk"].name)  # ДОБАВЛЕНО
-	else:
-		print(root.log_string, "ERROR: Не удалось создать стартовый чанк!")
+func switch_to_space(planet_data: Dictionary):
+	if current_scene:
+		var player = Global.get_player()
+		if player:
+			current_scene.remove_child(player)  # удаление игрока из текущей подсцены
+		current_scene.queue_free()
+		current_environment = "space"
 		
-	add_child(player)
-	player.global_position = spawn_position# Локальная позиция относительно чанка
-	Global.set_player(player)
-	chunk_manager.player = player
-	#print("game_world_scene: Игрок прикреплен к чанку: ", start_chunk_key)
-	#print("game_world_scene: Игрок заспавнен: ", player.name)
-	call_deferred("emit_signal", "player_spawned", player)  # Передаём персонажа в сигнал
-	#print("game_world_scene: Сигнал player_spawned отправлен")
-	chunk_manager.update_chunks()
-	print(root.log_string, "game_world_scene: Игрок заспавнен в позиции:", spawn_position)
-	print(root.log_string, "game_world_scene: spawn_player: После chunk_manager.update_chunks(), загружено чанков: ", chunk_manager.loaded_chunks.size())
-	
+		
+
+
+
+
+
+
 	###ВРЕМЕННАЯ ОТЛАДКА 
 	#for child in player.get_children():
 		#if child is CollisionShape2D:
@@ -143,51 +334,5 @@ func spawn_player():
 					#print("Обнаружена аномально большая коллизия у игрока!")
 			#else:
 				#print("Коллизия неизвестного типа: ", shape.get_class())
-
-#
-#
-#
-func _input(event):
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		handle_mouse_click()
-		#print ("game_world_scene: Нажата левая кнопка мыши")
-	
-
-func handle_mouse_click():
-	pass
-	#var mouse_pos = get_global_mouse_position()
-	#var player_pos = player.global_position
-	#var render_distance = Global.settings_manager.render_distance
-		#
-		## Находим ближайший астероид
-	#var nearby_asteroids = []
-	#for chunk_key in chunk_manager.loaded_chunks.keys():
-		#var chunk = chunk_manager.loaded_chunks[chunk_key]
-		#for asteroid in chunk.get_children():
-			#if asteroid.is_in_group("rigid_bodies"):
-				#var distance = mouse_pos.distance_to(asteroid.global_position)
-				#if distance < render_distance:
-					##print ("distance < min_distance")
-					#nearby_asteroids.append(asteroid)
-	#
-	#for asteroid in nearby_asteroids:  # Если клик достаточно близко к астероиду
-		#var tile_map = asteroid.tile_map
-		#var local_pos = asteroid.tile_map.to_local(mouse_pos)  # Преобразуем глобальную позицию клика в локальные координаты TileMapLayer
-		#var cell = asteroid.tile_map.local_to_map(local_pos) # Получаем ячейку в локальных координатах
-			#
-		## Проверяем, есть ли тайл в этой ячейке
-		#if tile_map.get_cell_source_id(cell) != -1:
-			##print("тайл присутствует")
-			## Получаем глобальные координаты тайла
-			#var tile_local_pos = tile_map.map_to_local(cell)  # Локальные координаты тайла
-			#var tile_global_pos = tile_map.to_global(tile_local_pos)  # Глобальные координаты
-			#var distance_to_tile = player_pos.distance_to(tile_global_pos)
-				##print("Расстояние до тайла:", distance_to_tile)
-				## Если расстояние до тайла меньше 100 единиц, добываем его
-			#if distance_to_tile < 100:
-				#print("game_world_scene: handle_mouse_click: Добываем тайл")
-				#var tile_manager = asteroid.get_node("TileManager") 
-				#tile_manager.destroy_tiles([cell])
-				#break
 
 ###____________________КОНЕЦ СКРИПТА____________________###

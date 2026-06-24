@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://cubtbw81avwow"]
+
+[ext_resource type="Script" uid="uid://ba08c01ejyi5c" path="res://UI/pause_menu.gd" id="1_2nc7s"]
+
+[node name="Control" type="Control" unique_id=1641745023]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_2nc7s")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1271820279]
+layout_mode = 0
+offset_right = 400.0
+offset_bottom = 400.0
+color = Color(0, 0, 0, 0.25098)
+
+[node name="continue_button" type="Button" parent="." unique_id=1501307703]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 45.0
+offset_right = 350.0
+offset_bottom = 85.0
+
+[node name="save_button" type="Button" parent="." unique_id=1680653992]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 115.0
+offset_right = 350.0
+offset_bottom = 155.0
+
+[node name="load_button" type="Button" parent="." unique_id=743824650]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 170.0
+offset_right = 350.0
+offset_bottom = 210.0
+
+[node name="exit_button" type="Button" parent="." unique_id=1103916628]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 300.0
+offset_right = 350.0
+offset_bottom = 340.0

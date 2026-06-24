@@ -34,10 +34,11 @@ func load_scene(new_scene: PackedScene) -> void:
 		if current_scene.has_signal("player_spawned"):
 			current_scene.connect("player_spawned", Callable(Global.hud, "_on_player_spawned"))
 			#print("Scene manager: Сигнал player_spawned подключён к HUD")
+		emit_signal("scene_changed")
 		Global.root.add_child(current_scene)
 		#print(root.log_string, "Scene manager: Загружена новая сцена:", current_scene.name)
 	##print("Scene manager report: Дети корневого узла::", get_tree().get_root().get_children())
-	emit_signal("scene_changed")
+	
 	## Добавление оверлейной сцены
 func add_overlay_scene(overlay_scene: PackedScene, overlay_name: String, parent_node: Node):
 	if overlay_scenes.has(overlay_name):

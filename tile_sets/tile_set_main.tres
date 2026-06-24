@@ -1,0 +1,172 @@
+[gd_resource type="TileSet" format=3 uid="uid://cvuy7rfany1vl"]
+
+[ext_resource type="Texture2D" uid="uid://c3qsh2xvicrj2" path="res://Textures/tiles_textures/ice.png" id="1_oshey"]
+[ext_resource type="Texture2D" uid="uid://buqop2cffrjri" path="res://Textures/tiles_textures/antracite.png" id="2_nm5aa"]
+[ext_resource type="Texture2D" uid="uid://donuncqgdai0v" path="res://Textures/tiles_textures/snow.png" id="3_i1qwu"]
+[ext_resource type="Texture2D" uid="uid://b7ho2wjtdi4t8" path="res://Textures/tiles_textures/peridotite.png" id="3_nm5aa"]
+[ext_resource type="Texture2D" uid="uid://n7uq0ihcgrf1" path="res://Textures/tiles_textures/regolith.png" id="4_l3k13"]
+[ext_resource type="Texture2D" uid="uid://cnpndtmg0gsyi" path="res://Textures/tiles_textures/ore_iron.png" id="5_lqxr1"]
+[ext_resource type="Texture2D" uid="uid://b8uje0mhygbf6" path="res://Textures/tiles_textures/ore_copper.png" id="6_lv61y"]
+[ext_resource type="Texture2D" uid="uid://bqtlwkorq8dtj" path="res://Textures/tiles_textures/ore_nickel.png" id="7_i2rw3"]
+[ext_resource type="Texture2D" uid="uid://cwikv05647owk" path="res://Textures/tiles_textures/iron_wall.png" id="9_i1qwu"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_uj06k"]
+resource_name = "regolith"
+texture = ExtResource("4_l3k13")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8pgjk"]
+resource_name = "snow"
+texture = ExtResource("3_i1qwu")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_y2guj"]
+resource_name = "ice"
+texture = ExtResource("1_oshey")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wap4f"]
+resource_name = "antracite"
+texture = ExtResource("2_nm5aa")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lqxr1"]
+resource_name = "peridotite"
+texture = ExtResource("3_nm5aa")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_chrws"]
+resource_name = "ore_iron"
+texture = ExtResource("5_lqxr1")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rf20k"]
+resource_name = "ore_copper"
+texture = ExtResource("6_lv61y")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_eny3v"]
+resource_name = "ore_nickel"
+texture = ExtResource("7_i2rw3")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_l3k13"]
+resource_name = "iron_wall"
+texture = ExtResource("9_i1qwu")
+texture_region_size = Vector2i(64, 64)
+0:0/next_alternative_id = 2
+0:0/0 = 0
+1:0/next_alternative_id = 2
+1:0/0 = 0
+2:0/0 = 0
+0:1/next_alternative_id = 2
+0:1/0 = 0
+1:1/next_alternative_id = 3
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+5:0/0 = 0
+5:1/0 = 0
+4:1/0 = 0
+3:1/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+5:2/0 = 0
+6:0/0 = 0
+7:0/0 = 0
+8:0/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+
+[resource]
+tile_size = Vector2i(64, 64)
+sources/7 = SubResource("TileSetAtlasSource_eny3v")
+sources/6 = SubResource("TileSetAtlasSource_rf20k")
+sources/5 = SubResource("TileSetAtlasSource_chrws")
+sources/4 = SubResource("TileSetAtlasSource_lqxr1")
+sources/3 = SubResource("TileSetAtlasSource_wap4f")
+sources/2 = SubResource("TileSetAtlasSource_y2guj")
+sources/0 = SubResource("TileSetAtlasSource_uj06k")
+sources/1 = SubResource("TileSetAtlasSource_8pgjk")
+sources/8 = SubResource("TileSetAtlasSource_l3k13")
+metadata/item_resource = "basalt"

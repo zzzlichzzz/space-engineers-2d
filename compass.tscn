@@ -1,8 +1,0 @@
-[gd_scene load_steps=2 format=3 uid="uid://cb8lqvjl0b2rj"]
-
-[ext_resource type="Texture2D" uid="uid://c5p2af6o80c1x" path="res://compass.png" id="1_4k05d"]
-
-[node name="compass_node" type="Node2D"]
-
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("1_4k05d")

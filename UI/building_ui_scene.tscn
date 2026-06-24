@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://bqyh2n4y3cods"]
+
+[ext_resource type="Script" uid="uid://dfpxucnfixj0x" path="res://UI/building_ui_scene.gd" id="1_lcitn"]
+[ext_resource type="Texture2D" uid="uid://btgtkldfwyiry" path="res://UI/ui_textures/buidling_ui_bg.png" id="2_ka8nj"]
+
+[node name="BuildingUIScene" type="Control" unique_id=1294723051]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lcitn")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1818951253]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("2_ka8nj")

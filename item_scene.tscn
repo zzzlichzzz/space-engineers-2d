@@ -1,30 +1,30 @@
-[gd_scene load_steps=5 format=3 uid="uid://dtu6e31b4x1gk"]
+[gd_scene format=3 uid="uid://dtu6e31b4x1gk"]
 
 [ext_resource type="Script" uid="uid://b6kss3rfrsxk1" path="res://item_scene.gd" id="1_tc7eu"]
-[ext_resource type="Texture2D" uid="uid://ddplm8hqdjd0o" path="res://items_textures/item_basalt.png" id="2_vo02u"]
+[ext_resource type="Texture2D" uid="uid://ddplm8hqdjd0o" path="res://Textures/items_textures/raws/item_antracite.png" id="2_vo02u"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ehoux"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_vo02u"]
 
-[node name="Item_scene" type="RigidBody2D"]
+[node name="Item_scene" type="RigidBody2D" unique_id=52242774]
 script = ExtResource("1_tc7eu")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1414825906]
 texture = ExtResource("2_vo02u")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1055929892]
 position = Vector2(-0.707108, 0.707106)
 rotation = -1.0472
 scale = Vector2(0.8, 0.8)
 shape = SubResource("CapsuleShape2D_ehoux")
 
-[node name="Area2D" type="Area2D" parent="."]
+[node name="Area2D" type="Area2D" parent="." unique_id=307377493]
 position = Vector2(-0.707108, 0.707106)
 rotation = -1.0472
 scale = Vector2(0.8, 0.8)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=266782583]
 scale = Vector2(2, 2)
 shape = SubResource("CircleShape2D_vo02u")
 debug_color = Color(0.8745098, 0, 0.25490198, 0.05490196)

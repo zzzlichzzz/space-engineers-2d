@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://b4l2jfwtie7xp"]
+
+[ext_resource type="Script" uid="uid://dfhphaihslimq" path="res://Scripts/planet_marker_node.gd" id="1_a83w4"]
+[ext_resource type="Texture2D" uid="uid://d2l5obakam50r" path="res://Textures/Space_bodies/placeholder.png" id="2_1436h"]
+
+[node name="PlanetMarkerNode" type="Node2D" unique_id=564261268]
+script = ExtResource("1_a83w4")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1883333089]
+texture = ExtResource("2_1436h")

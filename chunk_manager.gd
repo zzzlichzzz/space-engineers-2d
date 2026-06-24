@@ -4,6 +4,7 @@
 extends Node
 
 @onready var root = Global.root
+@onready var galaxy_manager = Global.galaxy_manager
 
 
 
@@ -30,7 +31,8 @@ var last_update_time = 0.0
 var update_interval = 1.0  # Обновлять чанки не чаще, чем раз в 1 секунду
 
 var player: Node2D = null
-var game_world_scene: Node2D = null
+var game_world_scene = null
+var space_scene: Node2D = null
 
 signal chunk_loaded(composite_key: Dictionary, chunk: Node2D, objects: Array)
 
@@ -58,34 +60,58 @@ func _ready():
 	
 	chunk_loading_thread = Thread.new()  # Инициализируем поток
 	
+	galaxy_manager = game_world_scene.get_node("GalaxyManager")
 
 
 func _physics_process(_delta):
-	if not player or not is_instance_valid(player):
+	if Global.is_player_transitioning:
+		return
+	
+	if space_scene == null:
+		space_scene = game_world_scene.current_scene
+		if space_scene == null:
+			print(root.log_string, "ChunkManager: _physics_process: space_scene всё ещё null! Возможно, не добавлена в game_world_scene.")
+	
+	if not player or not is_instance_valid(player) :
 		#print("ChunkManager: _physics_process: игрок не найден!")
 		player = Global.get_player()
 		if not player or not is_instance_valid(player):
 			print(root.log_string, "ChunkManager: _physics_process: Player не найден в  Global, повторяю запрос...")
 			return
 	
+	if player and player.on_planet:
+		# Игрок на поверхности — не обновляем его чанк, но продолжаем работу для остальных объектов
+		update_ghost_data()
+		return
+	
 	# Определяем позицию игрока, текущий чанк и регион
 	var region_edge = region_size / 2
 	var direction = Vector2(0, 0)
 	
-	if player.global_position.x > region_edge:
-		direction.x = 1
-		player.global_position.x -= region_size
-	elif player.global_position.x < -region_edge:
-		direction.x = -1
-		player.global_position.x += region_size
-	if player.global_position.y > region_edge:
-		direction.y = 1
-		player.global_position.y -= region_size
-	elif player.global_position.y < -region_edge:
-		direction.y = -1
-		player.global_position.y += region_size
+	var need_adjust = true
+	while need_adjust:
+		need_adjust = false
+		
+		if player.global_position.x > region_edge:
+			direction.x += 1
+			player.global_position.x -= region_size
+			need_adjust = true
+		elif player.global_position.x < -region_edge:
+			direction.x -= 1
+			player.global_position.x += region_size
+			need_adjust = true
+		
+		if player.global_position.y > region_edge:
+			direction.y += 1
+			player.global_position.y -= region_size
+			need_adjust = true
+		elif player.global_position.y < -region_edge:
+			direction.y -= 1
+			player.global_position.y += region_size
+			need_adjust = true
 	
-	if direction != Vector2(0, 0) and Time.get_ticks_msec() / 1000.0 - last_update_time > update_interval:
+	# всегда срабатывает при direction != 0, чтобы избежать нестабильности
+	if direction != Vector2(0, 0):
 		player_region += direction
 		
 		handle_region_transition(direction)
@@ -109,9 +135,20 @@ func _physics_process(_delta):
 				chunk_loading_thread.wait_to_finish()
 			chunk_loading_thread = Thread.new()
 			chunk_loading_thread.start(Callable(self, "_thread_load_chunks"))
+	
+	
+	sort_celestial_bodies()
 
 
 func handle_region_transition(direction: Vector2):
+	
+	if space_scene == null:
+		return
+	
+	# Убедимся, что текущий регион полностью сгенерирован синхронно перед переходом
+	galaxy_manager.get_region_data(player_region, true)
+	
+	
 	#корректировка позиций 
 	var shift = Vector2(direction.x * region_size, direction.y * region_size)
 	#обрабатываем все preloaded, конвертируем те, что стали текущим регионом
@@ -165,7 +202,7 @@ func handle_region_transition(direction: Vector2):
 					obj.mob_type = data["mob_type"]
 					obj.add_to_group("mobs")
 				if obj:
-					game_world_scene.add_child(obj)
+					space_scene.add_child(obj)
 					real_objects.append(obj)
 			objects_cache.erase(composite_key) #стираем кэш после восстановления реальных объектов
 		else:
@@ -178,10 +215,22 @@ func handle_region_transition(direction: Vector2):
 		loaded_chunks[composite_key] = chunk
 		preloaded_chunks.erase(composite_key)
 		preloaded_objects.erase(composite_key)
-
-
+	
+	
+	
+	space_scene.update_region(player_region) # обновление данных региона в space_scene (центрирование вокруг новой звезды в 0,0 и замена объектов)
+	galaxy_manager.preload_regions_around(player_region, 8) # предзагрузка регионов вокруг нового центра для корректной генерации данных
+	
+	var camera = get_viewport().get_camera_2d()
+	if camera:
+		camera.global_position -= shift  # Телепортируем камеру вместе с игроком
+		# Опционально: сброс smoothing, если включено (чтобы избежать задержки)
 
 func update_chunks():
+	
+	if space_scene == null:
+		return
+
 	#в будущем функцию надо адаптировать чтобы она учитывала не только игрока, но и установку зон выхода из варпа
 	#чтобы при достижении конца маршрута в варпе корабль появлялся в уже прогруженной зоне
 	if player.on_planet or player.in_warp:
@@ -239,9 +288,9 @@ func update_chunks():
 			mutex.lock()
 			var chunk_data = create_or_load_chunk(composite_key)
 			if chunk_data:
-				game_world_scene.add_child(chunk_data["chunk"])
+				space_scene.add_child(chunk_data["chunk"])
 				for obj in chunk_data["objects"]:
-					game_world_scene.add_child(obj)
+					space_scene.add_child(obj)
 					
 					
 				var is_preloaded = composite_key["region_key"] != player_region
@@ -389,10 +438,10 @@ func _on_chunk_loaded(composite_key: Dictionary, chunk: Node2D, objects: Array) 
 	var is_preloaded = region_key != player_region
 	
 	if not (preloaded_chunks.has(composite_key) if is_preloaded else loaded_chunks.has(composite_key)):
-		game_world_scene.add_child(chunk)
+		space_scene.add_child(chunk)
 		
 		for obj in objects:
-			game_world_scene.add_child(obj)
+			space_scene.add_child(obj)
 		
 		if is_preloaded:
 			preloaded_chunks[composite_key] = chunk
@@ -465,6 +514,8 @@ func create_objects_for_chunk(composite_key, position_offset: Vector2 = Vector2.
 	var asteroid_scene = preload("res://tiled_body_scene.tscn")
 	var mob_scene = preload("res://mob_scene.tscn")
 	
+	var region_data = galaxy_manager.get_region_data(region_key, true)
+	
 	# Восстанавливаем астероиды и мобов из кэша
 	if objects_cache.has(composite_key):
 		for data in objects_cache[composite_key]:
@@ -475,11 +526,14 @@ func create_objects_for_chunk(composite_key, position_offset: Vector2 = Vector2.
 				obj.linear_velocity = data["linear_velocity"]
 				obj.angular_velocity = data["angular_velocity"]
 				obj.rotation = data["rotation"]
-				obj.tile_count = data["tile_count"]
 				obj.is_restored = true
-				# ВАЖНО: вместо call_deferred, сохраняем tiles для обработки в _ready
-				obj.saved_tiles = data["tiles"]
+				obj.foreground_saved = data["foreground_tiles"]
+				obj.background_saved = data["background_tiles"]
+				if data.has("structures") and data["structures"].size() > 0:
+					obj.call_deferred("restore_structures", data["structures"])
 				obj.add_to_group("rigid_bodies")
+				
+				
 			elif data["type"] == "mob":
 				obj = mob_scene.instantiate()
 				obj.global_position = data["position"] + position_offset
@@ -507,15 +561,27 @@ func create_objects_for_chunk(composite_key, position_offset: Vector2 = Vector2.
 		
 		if not is_ghost:
 			objects_cache.erase(composite_key)
+	
+	
+	# Генерация новых объектов
 	else:
-		# Генерация новых объектов (как раньше)
 		var rng = RandomNumberGenerator.new()
 		var seed_value = base_seed + int(region_key.x) + int(region_key.y)*10 + int(chunk_key.x)*100 + int(chunk_key.y)*1000
 		rng.seed = hash(seed_value)
-		var asteroid_possibility = rng.randi_range(1, 100)
+		
+		if region_data["factions"].has("miners"):
+			pass
+		if region_data["factions"].has("pirates"):
+			pass
+		if region_data["points_of_interest"].any(func(p): return p["type"] == "asteroid_field"):
+			pass
+		
+		
 		var asteroid_count = 0
 		var mob_count = 0
-		if asteroid_possibility <= 10:
+		asteroid_count = region_data.get("chunk_asteroids", {}).get(chunk_key, 0)
+		
+		if asteroid_count > 0:
 			asteroid_count = rng.randi_range(1, max_asteroid_count)
 			#print(root.log_string, "ChunkManager: create_objects_for_chunk(): Новый чанк ", composite_key, " seed: ", seed_value, " poss: ", asteroid_possibility)
 			#print(root.log_string, "chunk_manager: create_objects_for_chunk(): создаем чанк с астероидом: ", composite_key) 
@@ -565,6 +631,28 @@ func create_objects_for_chunk(composite_key, position_offset: Vector2 = Vector2.
 			for obj in objects:
 				var data = {}
 				if obj.is_in_group("rigid_bodies"):
+					var foreground_used_cells = obj.tile_map.get_used_cells() if is_instance_valid(obj.tile_map) else []
+					var background_used_cells = obj.background_tile_map.get_used_cells() if is_instance_valid(obj.background_tile_map) else []
+					var foreground_tiles = []
+					for cell in foreground_used_cells:
+						foreground_tiles.append({
+							"cell": cell,
+							"source_id": obj.tile_map.get_cell_source_id(cell),
+							"atlas_coords": obj.tile_map.get_cell_atlas_coords(cell),
+							"alt": obj.tile_map.get_cell_alternative_tile(cell),
+							"health": obj.tile_health.get(cell, 0.0)
+						})
+					var background_tiles = []
+					for cell in background_used_cells:
+						background_tiles.append({
+							"cell": cell,
+							"source_id": obj.background_tile_map.get_cell_source_id(cell),
+							"atlas_coords": obj.background_tile_map.get_cell_atlas_coords(cell),
+							"alt": obj.background_tile_map.get_cell_alternative_tile(cell),
+							"health": obj.background_tile_health.get(cell, 0.0)
+						})
+						
+						
 					data = {
 						"type": "asteroid",
 						"position": obj.global_position - position_offset,
@@ -572,7 +660,8 @@ func create_objects_for_chunk(composite_key, position_offset: Vector2 = Vector2.
 						"angular_velocity": obj.angular_velocity,
 						"rotation": obj.rotation,
 						"tile_count": obj.tile_count,
-						"tiles": obj.tile_map.get_used_cells() if is_instance_valid(obj.tile_map) else [],
+						"foreground_tiles": foreground_tiles,
+						"background_tiles": background_tiles,
 						"is_restored": true
 					}
 				elif obj.is_in_group("mobs"):
@@ -665,10 +754,38 @@ func unload_chunk(composite_key):
 	for obj in loaded_objects.get(composite_key, []):
 		if is_instance_valid(obj) and obj != player:
 			if obj.is_in_group("rigid_bodies"):
-				var used_cells = obj.tile_map.get_used_cells() if is_instance_valid(obj.tile_map) else []
-				if used_cells.size() == 0:  # не сохраняем пустые астероиды
+				var foreground_used_cells = obj.tile_map.get_used_cells() if is_instance_valid(obj.tile_map) else []
+				var background_used_cells = obj.background_tile_map.get_used_cells() if is_instance_valid(obj.background_tile_map) else []
+				if foreground_used_cells.size() == 0 and background_used_cells.size() == 0:  # не сохраняем пустые астероиды
 					obj.queue_free()
 					continue
+					
+				# собираем полные данные для foreground_tiles
+				var foreground_tiles = []
+				for cell in foreground_used_cells:
+					foreground_tiles.append({
+						"cell": cell,
+						"source_id": obj.tile_map.get_cell_source_id(cell),
+						"atlas_coords": obj.tile_map.get_cell_atlas_coords(cell),
+						"alt": obj.tile_map.get_cell_alternative_tile(cell),
+						"health": obj.tile_health.get(cell, 0.0),  # Используем get с default
+						"phase": obj.tile_phase.get(cell, TileResource.Phase.COMPLETED),
+						"block_name": obj.tile_block_names.get(cell, "regolith"),
+					})
+				
+				# собираем полные данные для background_tiles
+				var background_tiles = []
+				for cell in background_used_cells:
+					background_tiles.append({
+						"cell": cell,
+						"source_id": obj.background_tile_map.get_cell_source_id(cell),
+						"atlas_coords": obj.background_tile_map.get_cell_atlas_coords(cell),
+						"alt": obj.background_tile_map.get_cell_alternative_tile(cell),
+						"health": obj.background_tile_health.get(cell, 0.0),
+						"phase": obj.background_tile_phase.get(cell, TileResource.Phase.COMPLETED),
+						"block_name": obj.background_tile_block_names.get(cell, "regolith"),
+					})
+				
 				var current_object_data = {
 					"type": "asteroid", # добавляем тип объекта
 					"position": obj.global_position,
@@ -676,10 +793,13 @@ func unload_chunk(composite_key):
 					"angular_velocity": obj.angular_velocity,
 					"rotation": obj.rotation,  # Добавляем текущий угол поворота
 					"tile_count": obj.tile_count,
-					"tiles": obj.tile_map.get_used_cells(),  # Сохраняем тайлы
+					"foreground_tiles": foreground_tiles,
+					"background_tiles": background_tiles,
+					"structures": obj.save_structures() if obj.has_method("save_structures") else [],
 					"is_restored": true  # Сохраняем тайлы
 					}
 				objects_data.append(current_object_data)
+				
 			elif obj.is_in_group("mobs"):  #сохраняем мобов
 				var current_object_data = {
 					"type": "mob",
@@ -708,5 +828,71 @@ func unload_chunk(composite_key):
 	mutex.unlock()
 #endregion
 
+func sort_celestial_bodies():
+	var celestial_bodies = get_tree().get_nodes_in_group("celestial_bodies")
+	if celestial_bodies.is_empty():
+		return
+	
+	# Получаем центр камеры (как в других скриптах)
+	var viewport = get_viewport()
+	var camera = viewport.get_camera_2d()
+	var camera_center = camera.global_position if camera else player.global_position
+	
+	# Создаём массив пар {body: Node2D, distance: float}
+	var body_distances = []
+	for body in celestial_bodies:
+		var distance = body.global_position.distance_to(camera_center)
+		body_distances.append({"body": body, "distance": distance})
+	
+	# Сортируем по расстоянию descending (дальние сначала)
+	body_distances.sort_custom(func(a, b): return a["distance"] > b["distance"])
+	
+	# Присваиваем z_index: дальние получают низкий z_index (рисуются позади)
+	var base_z = -100  # Базовый отрицательный слой, чтобы не конфликтовать с другими объектами
+	for i in range(body_distances.size()):
+		var body = body_distances[i]["body"]
+		body.z_index = (base_z + i) * 10
+			
+			
+
+
+
+
+# Полная очистка тела из всех структур ChunkManager при переходе на поверхность планеты
+# Гарантирует, что тело из сцены поверхности больше никогда не обрабатывается космическими чанками
+func unregister_body_from_space(body: Node):
+	if not is_instance_valid(body):
+		return
+	
+	mutex.lock()
+	
+	# Удаляем из loaded_objects
+	for comp_key in loaded_objects.keys():
+		if body in loaded_objects[comp_key]:
+			loaded_objects[comp_key].erase(body)
+	
+	# Удаляем из preloaded_objects
+	for comp_key in preloaded_objects.keys():
+		if body in preloaded_objects[comp_key]:
+			preloaded_objects[comp_key].erase(body)
+	
+	# Если тело было в objects_cache — тоже чистим
+	for comp_key in objects_cache.keys():
+		var data_list = objects_cache[comp_key]
+		for i in range(data_list.size() - 1, -1, -1):
+			if data_list[i].get("position") == body.global_position or \
+				(data_list[i].has("type") and data_list[i]["type"] == "asteroid" and body.is_in_group("rigid_bodies")):
+				data_list.remove_at(i)
+	
+	if body == player:
+		print(root.log_string, "ChunkManager: Игрок покинул космическую сцену.")
+		player_chunk = Vector2.ZERO
+	
+	if body is RigidBody2D:
+		body.set_sleeping(false)
+	
+	mutex.unlock()
+	
+	print(root.log_string, "ChunkManager: unregister_body_from_space — тело выведено из космической сцены: ", body.name if body else "unknown")
 
 ###____________________КОНЕЦ СКРИПТА____________________###

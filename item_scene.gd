@@ -12,6 +12,8 @@ extends RigidBody2D
 
 var chunk_size: float = Global.chunk_size
 
+@export var quantity: int = 1
+@export var max_stack_size: int = 1
 
 var item_name: String = "" # Имя предмета в мире
 var item_description: String = ""
@@ -24,12 +26,33 @@ var on_planet: bool = false
 var lifetime: float = 300.0  # Время жизни для снарядов
 var ammo_activated: bool = false # параметр для отличия выпущенных и лежащих снарядов
 
+
+# === сохраняем состояние для рюкзака ===
+var max_energy: float = 0.0
+var current_energy: float = 0.0
+var max_oxygen: float = 0.0
+var current_oxygen: float = 0.0
+
+
+# === для CONSUM_BAR ===
+var max_capacity: float = 0.0
+var current_capacity: float = 0.0
+var capacity_unit: String = ""
+
+
+# НОВОЕ: храним полный Item (для идеального дублирования при drop/pickup)
+var item_data: Item = null
+
 func _ready():
 	## Настройка текстуры и описания в зависимости от имени предмета
 	gravity_scale = 0
 	linear_damp = 0.01
 	angular_damp = 0.01
+	z_index = 21
 	add_to_group("items")
+
+
+
 
 func _physics_process(delta):
 	if current_type == Item.Type.AMMO:
@@ -39,34 +62,64 @@ func _physics_process(delta):
 				queue_free()  # Удаляем снаряд по истечении времени жизни
 			#print(root.log_string, "item_scene: _physics_process: contacts: ", get_contact_count(), " для ", item_name)
 
+
+
+
+
 # обработка столкновений для снарядов
 func _integrate_forces(state):
 	if current_type == Item.Type.AMMO and ammo_activated == true:
-		for i in state.get_contact_count():
-			var collider = state.get_contact_collider_object(i)
-			if collider:
-				if collider.has_method("take_damage"):
-					collider.take_damage(damage)  # Наносим урон объекту
-					#print(root.log_string, "item_scene: Нанесён урон ", damage, " объекту ", collider.name)
-				elif collider.has_method("destroy_tiles"):  # Если это астероид
-					var contact_point = state.get_contact_local_position(i)
-					var local_point = collider.to_local(contact_point) - collider.tile_map.position
-					var cell = collider.tile_map.local_to_map(local_point)
-					collider.destroy_tiles([cell], damage)  # Уничтожаем тайл
-					#print(root.log_string, "item_scene: нанесен урон тайлу ", cell, " на астероиде ", collider.name)
-				queue_free()  # Удаляем снаряд после столкновения
-				break  # Прерываем цикл после первого столкновения
+		if state.get_contact_count() == 0:
+			return
+		
+		var collider = state.get_contact_collider_object(0)
+		if collider:
+			# === НАДЁЖНЫЙ СПОСОБ ДЛЯ БЫСТРЫХ ПУЛЬ ===
+			# Используем глобальную позицию самой пули (контакт очень близок к центру)
+			var world_contact = global_position
+			
+			#print(root.log_string, "=== BULLET HIT ===")
+			#print(root.log_string, "  Bullet global: ", global_position)
+			#print(root.log_string, "  Using bullet position as hit point (reliable)")
+			#print(root.log_string, "  Target: ", collider.name)
+			
+			if collider.has_method("apply_damage_at_world_position"):
+				collider.apply_damage_at_world_position(world_contact, damage)
+			elif collider.has_method("destroy_tiles"):
+				var local_point = collider.to_local(world_contact) - collider.tile_map.position
+				var cell = collider.tile_map.local_to_map(local_point)
+				collider.destroy_tiles([cell], damage)
+			
+			sprite.visible = false
+			collision_shape.disabled = true
+			call_deferred("queue_free")
 
 
-func configure_item_type(item_type: Item.Type, specific_name: String = ""):
+
+func configure_item_type(item_type: Item.Type, specific_name: String = "", qty: int = 1)-> void:
 	await ready
+	
 	var item = Global.configure_item(item_type, specific_name)
+	
+	
+	
+	
 	item_name = item.name
 	item_description = item.description
 	current_type = item.current_type
 	damage = item.damage
 	icon = item.icon
 	mass = item.mass  # Используем массу из Item
+	quantity = qty
+	
+	max_capacity = item.max_capacity
+	current_capacity = item.current_capacity
+	capacity_unit = item.capacity_unit
+	
+	max_energy = item.max_energy
+	current_energy = item.current_energy
+	max_oxygen = item.max_oxygen
+	current_oxygen = item.current_oxygen
 	
 	# Настройка физических свойств для RigidBody2D
 	sprite.texture = icon
@@ -90,13 +143,27 @@ func configure_item_type(item_type: Item.Type, specific_name: String = ""):
 	if collision_shape.shape:
 		collision_shape.disabled = false
 	# Устанавливаем масштаб спрайта
-	sprite.scale = Vector2(1, 1)
+	sprite.scale = Vector2(0.5, 0.5)
 	#print(root.log_string, "item_scene: configure_item_type: Настроен предмет: ", item_name, " типа: ", current_type)
 
 
 #будущяя функция для переноса индивидуальных параметров экземпляра, например износ предмета
 #func get_custom_properties():
 	#pass
+
+
+
+func apply_instance_data(source_item: Item) -> void:
+	if source_item.current_type == Item.Type.CONSUM_BAR:
+		max_capacity     = source_item.max_capacity
+		current_capacity = source_item.current_capacity
+		capacity_unit    = source_item.capacity_unit
+	
+	if source_item.current_type == Item.Type.ARMOR and source_item.name.contains("backpack"):
+		max_energy   = source_item.max_energy
+		current_energy = source_item.current_energy
+		max_oxygen   = source_item.max_oxygen
+		current_oxygen = source_item.current_oxygen
 
 
 

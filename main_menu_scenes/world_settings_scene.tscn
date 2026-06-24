@@ -1,10 +1,10 @@
 [gd_scene load_steps=6 format=3 uid="uid://dopdv8cjut7rn"]
 
 [ext_resource type="Script" uid="uid://fxibb8eyx748" path="res://main_menu_scenes/world_settings_scene.gd" id="1_d1tsw"]
-[ext_resource type="Texture2D" uid="uid://cfguq8ucktdo5" path="res://buttons_textures/create_world_main.png" id="2_kjfwe"]
-[ext_resource type="Texture2D" uid="uid://cqrdlt8lu82ma" path="res://buttons_textures/create_world_pressed.png" id="3_uwcs3"]
-[ext_resource type="Texture2D" uid="uid://deyboxf7jfe2" path="res://buttons_textures/back_main.png" id="4_xcwjt"]
-[ext_resource type="Texture2D" uid="uid://c8gxcdvq5jhei" path="res://buttons_textures/back_pressed.png" id="5_qxthc"]
+[ext_resource type="Texture2D" uid="uid://cfguq8ucktdo5" path="res://Textures/buttons_textures/create_world_main.png" id="2_kjfwe"]
+[ext_resource type="Texture2D" uid="uid://cqrdlt8lu82ma" path="res://Textures/buttons_textures/create_world_pressed.png" id="3_uwcs3"]
+[ext_resource type="Texture2D" uid="uid://deyboxf7jfe2" path="res://Textures/buttons_textures/back_main.png" id="4_xcwjt"]
+[ext_resource type="Texture2D" uid="uid://c8gxcdvq5jhei" path="res://Textures/buttons_textures/back_pressed.png" id="5_qxthc"]
 
 [node name="world_settings_scene" type="Control"]
 layout_mode = 3
